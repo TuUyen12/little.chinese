@@ -31,6 +31,7 @@ Render phục vụ website, GitHub lưu mã nguồn và Turso lưu tài khoản,
 - **Danh sách các từ vựng đã học** lưu từ đã xem trong bài, ghi chú và trạng thái. Bôi đen chữ Hán để xem nghĩa tiếng Việt, pinyin và từ loại, nghe phát âm và thêm từ. Nếu cả cụm chưa có mục riêng, hộp tra thử tách thành các từ đã biết. Có thể nhập tay từ khác và xác nhận khi thêm trùng. Các dòng có cùng chữ Hán dùng chung trạng thái và có ghi chú riêng.
 - Nút **Tải Excel** xuất toàn bộ danh sách của tài khoản với định dạng bảng, ghi chú và lựa chọn trạng thái. Các nhóm HSK 1 có chủ đề nổi bật hiển thị tên chủ đề trong mục Học từ mới và Luyện từ.
 - **Kiểm tra nhanh** chấm mỗi từ một lần trong lượt, dù từ đó xuất hiện thêm ở phần lựa chọn. Nếu thiếu đáp án phân biệt được, bài chuyển sang tự nhớ nghĩa. Chỉ những thay đổi được chọn và xác nhận mới cập nhật trạng thái.
+- **Tài liệu, dụng cụ tham khảo** mở được trước và sau khi đăng nhập. Ảnh xem trước lấy từ các đường dẫn chia sẻ của TikTok Shop. Nút xem sản phẩm dùng nguyên liên kết tiếp thị.
 
 ## Nguồn giải thích cho thẻ từ
 
@@ -69,7 +70,11 @@ Thêm một dòng chứa chữ Hán, pinyin, từ loại, nghĩa và mã nguồn
 ## Nội dung và tài nguyên
 
 - Phát âm dùng giọng tiếng Trung trên trình duyệt hoặc thiết bị. Phần thu âm cần quyền dùng micrô và bản thu được phát lại ngay trong trang.
-- Minh họa và dấu hiệu hình ảnh dùng ảnh tham khảo do người dùng cung cấp.
+- Biểu tượng điều hướng và thẻ giới thiệu tính năng lấy từ ảnh tham khảo do người dùng cung cấp. Ảnh gấu trúc đọc sách ở trang đầu được tạo bằng công cụ ImageGen và lưu tại `public/assets/reading-panda.webp`.
 - Minh họa từ vựng trong thẻ học là ảnh AI tạo riêng cho Little. Nét tròn và chất liệu màu nước tham khảo tranh giáo dục Nhật Bản. [Minh họa tham khảo của Irasutoya](https://www.irasutoya.com/2020/06/blog-post_136.html)
 - Dữ liệu thứ tự nét cho 655 chữ lấy từ Make Me a Hanzi qua Hanzi Writer Data, theo Arphic Public License. Giấy phép của dữ liệu và thư viện có trong `public/strokes` và `public/assets`. [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data)
 - Phông Montserrat dùng giấy phép SIL Open Font License, kèm bản giấy phép trong `public/assets`. [Montserrat](https://github.com/JulietaUla/Montserrat)
+
+### Prompt tạo ảnh gấu trúc
+
+> Original hero mascot for the Vietnamese Mandarin learning site Little. Trung. A round black-and-ivory baby panda sitting on a cinnamon-colored floor cushion, holding a small open orange book, wearing orange over-ear headphones, with a calm happy expression. Warm soft 3D clay style, plush matte fur, gentle studio light, muted cream and apricot palette, refined and friendly. Isolated on a fully transparent background with only a subtle contact shadow, wide composition with the whole panda, cushion and headphones in view and comfortable clear margins on all sides. No text, characters, logos, or watermark.

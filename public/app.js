@@ -24,6 +24,31 @@ const tools = [
 ];
 const nav = [
   ['/', 'Trang chủ'], ['/lo-trinh', 'Lộ trình HSK'], ['/luyen-tap', 'Luyện tập'], ['/thu-vien', 'Thư viện'], ['/luyen-thi', 'Luyện thi'],
+  ['/tai-lieu', 'Tài liệu & dụng cụ'],
+];
+const productPreviews = 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/';
+const studyProducts = [
+  {
+    title: 'Giáo trình New HSK 3.0',
+    category: 'Sách và tài liệu',
+    description: 'Giáo trình luyện HSK 3.0 kèm file nghe MP3 và slide bài giảng theo giới thiệu của shop.',
+    image: '08d8f66be33c4041a076405634539f6c',
+    url: 'https://vt.tiktok.com/ZS95jY1MjNprF-U49iS/',
+  },
+  {
+    title: 'Combo giáo trình và sổ tay HSK 3',
+    category: 'Sách và tài liệu',
+    description: 'Bộ giáo trình và sổ tay HSK 3 thuộc bộ New HSK 3.0 của Zenbooks.',
+    image: 'fa2a565a56de48adad8e1b7f2f9546ed',
+    url: 'https://vt.tiktok.com/ZS95jY2mWjryP-Ywuuh/',
+  },
+  {
+    title: 'Flashcard từ vựng HSK 1–3',
+    category: 'Dụng cụ học tập',
+    description: 'Bộ thẻ từ HSK 3.0 của Tiếng Trung Leyi, có audio đi kèm theo giới thiệu của shop.',
+    image: 'be6d0925b9aa4c9aa2893e6085543434',
+    url: 'https://vt.tiktok.com/ZS95jYBHtVyaa-9FoMz/',
+  },
 ];
 const authPaths = ['/dang-nhap', '/dang-ky'];
 const protectedPaths = new Set(['/muc-tieu', '/tien-do', '/lo-trinh', '/luyen-tap', '/thu-vien', '/hoc-tu', '/luyen-tu', '/ngu-phap', '/luyen-viet', '/luyen-noi', '/luyen-thi', '/tu-da-hoc', '/kiem-tra-nhanh']);
@@ -104,7 +129,7 @@ function headerView() {
   return `<div class="header-inner">
     <a class="wordmark" href="/" aria-label="Little. Trung – Trang chủ"><span>little.</span>${art('logo')}</a>
     <nav class="top-nav" id="top-nav" aria-label="Điều hướng chính">${nav.map(([path, name]) =>
-      `<a href="${path}" ${current === path ? 'aria-current="page"' : ''}>${name}</a>`).join('')}</nav>
+      `<a href="${path}" ${current === path ? 'aria-current="page"' : ''}>${escape(name)}</a>`).join('')}</nav>
     <div class="header-actions">
       <a class="icon-button search-link" href="/thu-vien?tim=1" aria-label="Tìm từ vựng">${icon('search', 30)}</a>
       ${state.user ? `<details class="account"><summary aria-label="Tài khoản" title="Tài khoản">${escape(Array.from(state.user.name)[0].toLocaleUpperCase('vi'))}</summary>
@@ -300,6 +325,27 @@ function homeView() {
 
 function pageHeading(title, subtitle, back) {
   return `${back ?? ''}<div class="page-heading"><h1>${title}</h1><p>${subtitle}</p></div>`;
+}
+
+function resourcesView() {
+  return `<section class="shell resources-shell">
+    ${pageHeading('Tài liệu, dụng cụ tham khảo', 'Giáo trình, sổ tay và thẻ từ để học và ôn tiếng Trung.')}
+    <p class="resource-disclosure"><strong>Liên kết tiếp thị</strong> Little. Trung có thể nhận hoa hồng nếu bạn mua hàng qua các liên kết trên trang này.</p>
+    <div class="resource-grid">
+      ${studyProducts.map(product => `
+        <article class="panel resource-card">
+          <img class="resource-photo" src="${productPreviews + product.image}~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg"
+            alt="Ảnh sản phẩm ${escape(product.title)}" width="800" height="800" referrerpolicy="no-referrer" decoding="async">
+          <div class="resource-copy">
+            ${tag(product.category)}
+            <h2>${escape(product.title)}</h2>
+            <p>${escape(product.description)}</p>
+            <a class="button secondary" href="${product.url}" target="_blank" rel="sponsored noopener noreferrer"
+              aria-label="Xem ${escape(product.title)} trên TikTok Shop">Xem trên TikTok Shop ${icon('arrow', 18)}</a>
+          </div>
+        </article>`).join('')}
+    </div>
+  </section>`;
 }
 
 function levelTabs(base, chosen, available = studyLevels(state.plan)) {
@@ -1061,7 +1107,7 @@ function render() {
     go('/dang-nhap?next=' + encodeURIComponent(next), true);
     return;
   }
-  if (state.user && !state.plan && route.section !== '/muc-tieu') { go('/muc-tieu', true); return; }
+  if (state.user && !state.plan && !['/muc-tieu', '/tai-lieu'].includes(route.section)) { go('/muc-tieu', true); return; }
   if (state.user && authPaths.includes(route.section)) { go('/', true); return; }
   header.classList.remove('menu-open');
   header.innerHTML = headerView();
@@ -1071,6 +1117,7 @@ function render() {
   const kind = { '/hoc-tu': 'words', '/luyen-tu': 'review', '/ngu-phap': 'grammar' }[route.section];
   switch (route.section) {
     case '/': view = state.user ? homeView() : landing(); break;
+    case '/tai-lieu': view = resourcesView(); break;
     case '/dang-nhap': case '/dang-ky': view = authView(); break;
     case '/muc-tieu': view = planView(); mount = () => updatePreview(main.querySelector('#plan-form')); break;
     case '/lo-trinh': view = roadmapView(); break;
