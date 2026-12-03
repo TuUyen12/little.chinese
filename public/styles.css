@@ -875,26 +875,22 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
   align-items: center;
   gap: clamp(16px, 4vw, 52px);
 }
-.flash-art-frame {
+.flash-art-slot {
   display: grid;
   place-items: center;
-  width: min(100%, 276px);
+  width: min(100%, 240px);
   aspect-ratio: 1;
-  padding: clamp(13px, 2vw, 25px);
-  border: 1px solid #efdcc8;
-  border-radius: 26px;
-  background: #fffaf4;
 }
-.flash-illustration { width: min(100%, 220px); aspect-ratio: 1; background-size: 600% 600%; background-repeat: no-repeat; }
+.flash-illustration { background-repeat: no-repeat; }
 .flash-layout.with-strokes .flash-front-illustrated { gap: 14px; }
-.flash-layout.with-strokes .flash-art-frame { max-width: 216px; }
+.flash-layout.with-strokes .flash-art-slot { max-width: 194px; }
 .flash-strokes-content { display: grid; justify-items: center; gap: 9px; width: 100%; }
 #flash-strokes-back h2 { font-size: clamp(1rem, 4vw, 1.35rem); }
 #flash-strokes-back .writing-grid { width: min(100%, 216px); }
 #flash-strokes-back .writing-controls .button { min-height: 42px; padding-inline: 11px; }
 @media (max-width: 760px) {
   .flash-front-illustrated { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .flash-art-frame { width: clamp(100px, 37vw, 152px); padding: 9px; border-radius: 17px; }
+  .flash-art-slot { width: clamp(100px, 35vw, 150px); }
   .flashcard:not(.is-flipped) .flash-back { position: absolute; inset: 0; }
 }
 .flash-back { transform: rotateY(180deg); }

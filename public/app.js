@@ -436,7 +436,7 @@ function mountWords(item) {
         <button class="flash-flip-button" type="button" data-card="flip" aria-pressed="false"><span aria-hidden="true">↻</span> <span class="flip-label">Lật thẻ</span></button>
         <div class="flash-flip-layer">
           <div class="flash-face flash-front ${illustration ? 'flash-front-illustrated' : ''}">
-            ${illustration ? `<div class="flash-art-frame"><span class="flash-illustration" role="img" aria-label="${escape(illustration.label)}" style="background-image:url('/assets/flash-${illustration.name}.webp');background-position:${illustration.x}% ${illustration.y}%;translate:${illustration.offsetX}% ${illustration.offsetY}%"></span></div>` : ''}
+            ${illustration ? `<div class="flash-art-slot"><span class="flash-illustration" role="img" aria-label="${escape(illustration.label)}" style="${illustration.style}"></span></div>` : ''}
             <div class="flash-word"><div class="flash-han" lang="zh-Hans">${word.han}</div><div class="pinyin">${escape(word.pinyin)}</div></div>
           </div>
           <div class="flash-face flash-back" inert aria-hidden="true">
