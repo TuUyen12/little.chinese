@@ -13,7 +13,7 @@ npm start
 
 Mở [trang học](http://127.0.0.1:4173/). Tài khoản, mục tiêu, từ đã lưu và kết quả học nằm trong cơ sở dữ liệu SQLite tại `.little-data/little.sqlite`. Thay cổng bằng biến môi trường `PORT` hoặc thư mục dữ liệu bằng `LITTLE_DATA_DIR`.
 
-Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, số ngày và thời lượng học mỗi ngày. Lộ trình bắt đầu ở cấp tiếp theo. Nếu trình độ hiện tại trùng cấp mục tiêu, ứng dụng mở cấp đó để ôn tập. Bộ đếm dùng ngày lịch theo giờ Việt Nam. Bạn có thể sửa mục tiêu từ trang chủ hoặc menu tài khoản.
+Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, ngày mục tiêu trên lịch và thời lượng học mỗi ngày. Ứng dụng tính số ngày còn lại từ hôm nay theo giờ Việt Nam. Lộ trình bắt đầu ở cấp tiếp theo. Nếu trình độ hiện tại trùng cấp mục tiêu, ứng dụng mở cấp đó để ôn tập. Bạn có thể sửa mục tiêu từ trang chủ hoặc menu tài khoản.
 
 ## Triển khai công khai
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openDatabase, inWriteTransaction } from './database.js';
 import { dictionaryEntries, seedDictionary } from './dictionary.js';
 import { buildLearnedWorkbook } from './vocabulary-xlsx.js';
-import { levels, lessons, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, mockMinutes, learnedWorkbookName } from './public/content.js';
+import { levels, lessons, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
 
 const scryptAsync = promisify(scrypt);
 const root = fileURLToPath(new URL('./public/', import.meta.url));
@@ -229,8 +229,10 @@ async function api(request, response, path) {
   if (!user) reject(401, 'Hãy đăng nhập để lưu tiến độ.');
   const fields = await body(request);
   if (path === '/api/plan') {
-    const { level, goal, days, minutes, restart } = fields;
-    if (!hasLevel(level) || !goals.includes(goal) || !Number.isInteger(days) || days < 1 || days > 365 || ![10, 15, 25].includes(minutes)) {
+    const { level, goal, days, targetDate, minutes, restart } = fields;
+    const usesDate = targetDate !== undefined;
+    if (!hasLevel(level) || !goals.includes(goal) || ![10, 15, 25].includes(minutes) ||
+        (!usesDate && (!Number.isInteger(days) || days < 1 || days > 365))) {
       reject(400, 'Chọn lộ trình, mục tiêu và thời gian hợp lệ.');
     }
     await writeTransaction(async tx => {
@@ -238,8 +240,17 @@ async function api(request, response, path) {
       const currentLevel = fields.currentLevel === undefined ? previousPlan?.currentLevel ?? '0' : fields.currentLevel;
       const current = currentLevels.find(item => item.id === currentLevel);
       if (!current || current.completed > Number(level)) reject(400, 'Chọn trình độ hiện tại và cấp HSK mục tiêu phù hợp.');
-      const startDate = previousPlan?.days === days && restart !== true ? previousPlan.startDate : dateInVietnam();
-      user.plan = JSON.stringify({ level, currentLevel, goal, days, minutes, startDate, targetDate: dayOffset(startDate, days) });
+      const today = dateInVietnam();
+      const sameDeadline = usesDate ? previousPlan?.targetDate === targetDate : previousPlan?.days === days;
+      const keepTiming = sameDeadline && restart !== true;
+      const daysToTarget = usesDate ? calendarDaysBetween(today, targetDate) : days;
+      if (usesDate && (!Number.isInteger(daysToTarget) || (!keepTiming && (daysToTarget < 0 || daysToTarget > 365)))) {
+        reject(400, 'Chọn ngày mục tiêu từ hôm nay đến 365 ngày tới.');
+      }
+      const startDate = keepTiming ? previousPlan.startDate : today;
+      const duration = keepTiming ? previousPlan.days : daysToTarget;
+      user.plan = JSON.stringify({ level, currentLevel, goal, days: duration, minutes, startDate,
+        targetDate: usesDate ? targetDate : dayOffset(startDate, duration) });
       await tx.run('UPDATE users SET plan = ? WHERE id = ?', user.plan, user.id);
     });
     return send(response, 200, await state(user));

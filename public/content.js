@@ -296,5 +296,10 @@ export function sentenceBank(level) {
 export const dayMs = 86400000;
 export const dateInVietnam = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 export const dayOffset = (date, amount) => new Date(Date.parse(date + 'T00:00:00Z') + amount * dayMs).toISOString().slice(0, 10);
-export const daysLeft = date => Math.max(0, Math.round((Date.parse(date) - Date.parse(dateInVietnam())) / dayMs));
+export function calendarDaysBetween(start, target) {
+  if (typeof target !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(target)) return NaN;
+  const days = (Date.parse(target + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / dayMs;
+  return Number.isInteger(days) && dayOffset(start, days) === target ? days : NaN;
+}
+export const daysLeft = date => Math.max(0, calendarDaysBetween(dateInVietnam(), date));
 

@@ -1,7 +1,7 @@
 import { icon } from './icons.js';
 import {
   levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, writingSets, activityNames, activitiesFor, questionsFor,
-  mockMinutes, dateInVietnam, dayOffset, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount, currentLevels, studyLevels,
+  mockMinutes, dateInVietnam, dayOffset, calendarDaysBetween, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount, currentLevels, studyLevels,
 } from './content.js';
 import { sheetView, mountSheet, mountLookup, mountCardStrokes } from './learned.js';
 import { exerciseCards, exerciseMode, mountExercises } from './exercises.js';
@@ -188,7 +188,7 @@ function authView() {
 
 function planView() {
   const existing = state.plan;
-  const horizon = existing?.days ?? 30;
+  const target = existing?.targetDate ?? dayOffset(dateInVietnam(), 30);
   return `<section class="shell plan-shell">
     ${existing ? crumb('/', 'Trang chủ') : ''}
     <div class="page-heading"><h1>${existing ? 'Mục tiêu của bạn' : 'Thiết lập lộ trình học'}</h1><p>Chọn trình độ hiện tại, cấp HSK mục tiêu và thời gian học.</p></div>
@@ -208,17 +208,21 @@ function planView() {
         ${goals.map(goal => `<label class="choice pill-choice"><input type="radio" name="goal" value="${goal}" ${(existing?.goal ?? goals[0]) === goal ? 'checked' : ''}>${goal}</label>`).join('')}
       </div></fieldset>
       <div class="plan-times">
-        <fieldset><legend>Thời gian đạt mục tiêu</legend><div class="choice-row duration-options">
-          ${[7, 30, 60, 90].map(days => `<button type="button" class="choice duration" data-action="duration" data-days="${days}" aria-pressed="${days === horizon}">${days} ngày</button>`).join('')}
-        </div>
-          <label class="custom-days">Số ngày <input name="days" type="number" inputmode="numeric" min="1" max="365" step="1" value="${horizon}" required></label>
+        <fieldset class="deadline-picker"><legend>Thời gian đạt mục tiêu</legend>
+          <label class="deadline-date">Ngày mục tiêu
+            <input type="date" name="targetDate" value="${escape(target)}" aria-describedby="date-preview" required>
+          </label>
+          <p id="date-preview" class="date-preview" aria-live="polite"></p>
+          <div class="choice-row duration-options" role="group" aria-label="Chọn nhanh số ngày">
+            ${[7, 30, 60, 90].map(days => `<button type="button" class="choice duration" data-action="duration" data-days="${days}" aria-pressed="false">${days} ngày</button>`).join('')}
+          </div>
         </fieldset>
         <fieldset><legend>Thời gian mỗi ngày</legend><div class="choice-row">
           ${[10, 15, 25].map(minutes => `<label class="choice pill-choice"><input type="radio" name="minutes" value="${minutes}" ${(existing?.minutes ?? 15) === minutes ? 'checked' : ''}>${minutes} phút</label>`).join('')}
         </div></fieldset>
       </div>
-      ${existing ? '<label class="inline-check"><input type="checkbox" name="restart">Tính lại thời hạn từ hôm nay</label>' : ''}
-      <div class="plan-footer"><div><p id="date-preview" class="date-preview" aria-live="polite"></p><p class="form-error" role="alert"></p></div><button type="submit" class="button primary">${existing ? 'Lưu mục tiêu' : 'Vào trang học'} ${icon('arrow', 19)}</button></div>
+      ${existing ? '<label class="inline-check"><input type="checkbox" name="restart">Tính lại số ngày học từ hôm nay</label>' : ''}
+      <div class="plan-footer"><p class="form-error" role="alert"></p><button type="submit" class="button primary">${existing ? 'Lưu mục tiêu' : 'Vào trang học'} ${icon('arrow', 19)}</button></div>
     </form>
   </section>`;
 }
@@ -421,7 +425,9 @@ function mountWords(item) {
     flip.querySelector('.flip-label').textContent = flipped ? 'Về mặt trước' : 'Lật thẻ';
     const strokes = card.querySelector('[data-card="strokes"]');
     strokes.setAttribute('aria-expanded', String(showStrokes));
-    strokes.querySelector('span').textContent = showStrokes ? 'Đóng ô viết' : 'Thứ tự nét và cách viết';
+    const returning = compact.matches && showStrokes;
+    const label = returning ? 'Quay lại từ vựng' : showStrokes ? 'Đóng ô viết' : 'Thứ tự nét và cách viết';
+    strokes.innerHTML = icon(returning ? 'back' : 'pen', 18) + ' <span>' + label + '</span>';
   }
   function draw() {
     strokeCleanup?.();
@@ -1022,12 +1028,23 @@ function updatePreview(form) {
   form.querySelector('#course-preview').textContent = Number(goal) === current.completed
     ? 'Ôn tập ' + path[0]
     : 'Bạn sẽ học ' + path.join(' → ');
-  const days = Number(form.elements.days.value);
+  const today = dateInVietnam();
+  const input = form.elements.targetDate;
+  const savedDate = state.plan?.targetDate;
+  const keepPastDate = Boolean(savedDate && savedDate < today && input.value === savedDate && !form.elements.restart?.checked);
+  const earliest = keepPastDate ? savedDate : today;
+  const latest = dayOffset(today, 365);
+  if (input.min !== earliest) input.min = earliest;
+  if (input.max !== latest) input.max = latest;
+  const days = calendarDaysBetween(today, input.value);
   const preview = form.querySelector('#date-preview');
   form.querySelectorAll('[data-days]').forEach(item => item.setAttribute('aria-pressed', String(Number(item.dataset.days) === days)));
-  if (!Number.isInteger(days) || days < 1 || days > 365) { preview.textContent = ''; return; }
-  const target = state.plan?.days === days && !form.elements.restart?.checked ? state.plan.targetDate : dayOffset(dateInVietnam(), days);
-  preview.innerHTML = icon('calendar', 18) + ' Mốc mục tiêu ' + labelDate(target);
+  let message = 'Chọn ngày trên lịch để tính số ngày.';
+  if (keepPastDate) message = 'Mốc mục tiêu đã qua · 0 ngày còn lại.';
+  else if (days === 0) message = 'Mục tiêu đến hạn hôm nay · 0 ngày.';
+  else if (days >= 1 && days <= 365) message = 'Còn ' + days + ' ngày, đến ' + labelDate(input.value) + '.';
+  else if (input.value) message = 'Chọn ngày từ hôm nay đến 365 ngày tới.';
+  if (preview.textContent !== message) preview.textContent = message;
 }
 
 function render() {
@@ -1147,7 +1164,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'duration') {
     const form = control.closest('form');
-    form.elements.days.value = control.dataset.days;
+    form.elements.targetDate.value = dayOffset(dateInVietnam(), Number(control.dataset.days));
     updatePreview(form);
   }
   if (action === 'speak') {
@@ -1189,9 +1206,11 @@ document.addEventListener('click', async event => {
   }
 });
 
-document.addEventListener('input', event => {
+function previewPlanInput(event) {
   if (event.target.form?.id === 'plan-form') updatePreview(event.target.form);
-});
+}
+document.addEventListener('input', previewPlanInput);
+document.addEventListener('change', previewPlanInput);
 
 document.addEventListener('submit', async event => {
   const form = event.target;
@@ -1208,7 +1227,7 @@ document.addEventListener('submit', async event => {
       state = await api(form.dataset.registration === 'true' ? 'register' : 'login', fields);
       go(state.plan ? localUrl(form.dataset.next) : '/muc-tieu', true);
     } else {
-      state = await api('plan', { level: fields.level, currentLevel: fields.currentLevel, goal: fields.goal, days: Number(fields.days), minutes: Number(fields.minutes), restart: fields.restart === 'on' });
+      state = await api('plan', { level: fields.level, currentLevel: fields.currentLevel, goal: fields.goal, targetDate: fields.targetDate, minutes: Number(fields.minutes), restart: fields.restart === 'on' });
       go('/', true);
       showToast('Đã lưu mục tiêu học tập.');
     }

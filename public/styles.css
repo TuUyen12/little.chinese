@@ -355,8 +355,10 @@ legend { margin-bottom: 11px; font-size: 1.02rem; font-weight: 795; }
 .choice-row, .level-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pill-choice, .duration, .level-tabs .choice { display: inline-flex; align-items: center; gap: 8px; min-height: 41px; padding: 9px 13px; font-size: .88rem; }
 .plan-times { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-.custom-days { display: flex; margin-top: 12px; align-items: center; gap: 8px; font-size: .84rem; font-weight: 660; }
-.custom-days input { max-width: 92px; padding: 6px 10px !important; min-height: 37px !important; }
+.deadline-picker { display: grid; justify-items: start; gap: 9px; }
+.deadline-date { display: grid; width: min(100%, 280px); gap: 6px; font-size: .9rem; font-weight: 700; }
+.deadline-date input { width: 100%; min-width: 0; }
+.deadline-date input::-webkit-calendar-picker-indicator { cursor: pointer; }
 .inline-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 640; font-size: .9rem; }
 .plan-footer { display: flex; justify-content: space-between; align-items: center; gap: 14px; border-top: 1px solid var(--border); padding-top: 17px; }
 .date-preview { display: flex; align-items: center; gap: 7px; color: #743507; font-weight: 685; font-size: .9rem; }
