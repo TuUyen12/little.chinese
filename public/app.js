@@ -1,10 +1,10 @@
 import { icon } from './icons.js';
 import {
-  levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, activityNames, activitiesFor, questionsFor,
+  levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, activityNames, activitiesFor, questionsFor, sentenceBank,
   mockMinutes, dateInVietnam, dayOffset, calendarDaysBetween, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount, currentLevels, studyLevels,
 } from './content.js';
 import { sheetView, mountSheet, mountLookup, mountCardStrokes } from './learned.js';
-import { exerciseCards, exerciseMode, mountExercises } from './exercises.js';
+import { exerciseCards, exerciseMode, exerciseQuestionCount, mountExercises } from './exercises.js';
 import { mountQuickTest } from './quick-test.js';
 import { mountWriting } from './writing.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
@@ -453,6 +453,10 @@ function selectedLevel() {
   return available.find(level => level.id === route.query.get('cap')) ?? available[0] ?? activeLevel();
 }
 
+function selectedPracticeLevel() {
+  return levels.find(level => level.id === route.query.get('cap')) ?? selectedLevel();
+}
+
 function examLevels() {
   return levels.filter(level => Number(level.id) <= Number(activeLevel().id));
 }
@@ -482,14 +486,20 @@ function roadmapView() {
 }
 
 function practiceView() {
-  const level = selectedLevel();
+  const level = selectedPracticeLevel();
   return `<section class="shell">${pageHeading('Luyện tập', 'Chọn kỹ năng và cấp độ bạn muốn luyện hôm nay.')}
-    ${levelTabs('/luyen-tap', level.id)}${exerciseCards(level.id)}
+    ${levelTabs('/luyen-tap', level.id, levels)}
+    <p class="course-note">${syllabusCount(level.id)} mục từ vựng và ${sentenceBank(level.id).length} câu mẫu ${level.name}.</p>
+    ${exerciseCards(level.id)}
     <div class="section-heading"><h2>Học theo bài</h2></div>${toolGrid()}</section>`;
 }
 
 function practiceModeView(mode, level) {
-  return `<section class="shell lesson-shell">${pageHeading(mode.name, mode.subtitle, crumb('/luyen-tap?cap=' + level, 'Luyện tập'))}<div id="exercise"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p></section>`;
+  const count = exerciseQuestionCount(mode.id, level);
+  const unit = ['cloze', 'translate'].includes(mode.id) ? 'câu trong kho bài tập' : 'mục từ trong kho bài tập';
+  return `<section class="shell lesson-shell">${pageHeading(mode.name, mode.subtitle, crumb('/luyen-tap?cap=' + level, 'Luyện tập'))}
+    ${levelTabs('/luyen-tap/' + mode.id, level, levels)}<p class="course-note">${count} ${unit} HSK ${level}.</p>
+    <div id="exercise"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p></section>`;
 }
 
 function learnedView() {
@@ -513,19 +523,19 @@ function progressView() {
 }
 
 function picker(kind) {
-  const level = selectedLevel();
+  const level = kind === 'words' ? selectedLevel() : selectedPracticeLevel();
   const [title, base, subtitle] = {
     words: ['Học từ mới', '/hoc-tu', 'Học chữ Hán, pinyin và nghĩa qua thẻ từ.'],
     review: ['Luyện từ', '/luyen-tu', 'Ôn lại từ vựng theo chủ đề.'],
     grammar: ['Ngữ pháp', '/ngu-phap', 'Học mẫu câu, xem ví dụ và làm bài củng cố.'],
   }[kind];
   return `<section class="shell">${pageHeading(title, subtitle, crumb('/luyen-tap', 'Luyện tập'))}
-    ${levelTabs(base, level.id)}
+    ${levelTabs(base, level.id, kind === 'words' ? studyLevels(state.plan) : levels)}
     ${kind === 'review' ? `<div class="section-heading"><h2>Luyện thêm theo dạng bài</h2></div>${exerciseCards(level.id)}<div class="section-heading"><h2>Ôn theo nhóm từ</h2></div>` : ''}
     ${kind !== 'grammar' ? `<p class="course-note">${syllabusCount(level.id)} mục từ mới ${level.name} theo đề cương thi HSK 3.0.</p>` : ''}
     <div class="unit-list">${courseLessons(level.id, kind).map((item, index) =>
       `<a class="panel unit unit-link" href="${base}/${item.id}"><span class="unit-num">${completed(kind, item.id) ? icon('check') : index + 1}</span>
-        <div><h2>${item.title}</h2><p>${kind === 'grammar' ? item.grammar.title : item.words.length + ' từ vựng'}</p></div>${icon('chevron')}</a>`).join('')}
+        <div><h2>${item.title}</h2><p>${kind === 'grammar' ? (item.questions?.length ?? 1) + ' câu luyện' : item.words.length + ' từ vựng'}</p></div>${icon('chevron')}</a>`).join('')}
     </div></section>`;
 }
 
@@ -766,7 +776,7 @@ function mountQuiz(kind, id) {
   }
 
   function syncExam(data) {
-    if (!exam || exam.id !== data.id) questions = questionsFor(kind, id, data.legacy);
+    if (!exam || exam.id !== data.id) questions = questionsFor(kind, id, data.version ?? (data.legacy ? 0 : 1), data.variant ?? 0);
     exam = data;
     answers = data.answers;
     index = answers.length;
@@ -796,7 +806,7 @@ function mountQuiz(kind, id) {
   }
 
   async function finish() {
-    const result = timed ? await api('exam/finish', { id: exam.id }) : await api('progress', { kind, id, answers });
+    const result = timed ? await api('exam/finish', { id: exam.id }) : await api('progress', { kind, id, answers, version: 2 });
     state = result.state;
     clearInterval(ticking);
     if (container.isConnected) resultView(result);
@@ -846,7 +856,7 @@ function mountQuiz(kind, id) {
     busy = control.disabled = true;
     try {
       if (action === 'start') {
-        const data = await api('exam/start', { level: id });
+        const data = await api('exam/start', { level: id, version: 2 });
         if (!container.isConnected) return;
         syncExam(data);
         if (data.timeLeftMs <= 0 || index === questions.length) {
@@ -901,7 +911,7 @@ function examView() {
         ${completed('prep', level.id) ? tag('Đã hoàn thành', 'green') : ''}
         ${button('Bắt đầu luyện ' + icon('arrow', 19), '/luyen-thi/luyen-tap?cap=' + level.id)}</article>
       <article id="mock" class="panel panel-pad exam-tile" data-tone="coral"><span class="tool-icon">${icon('file', 28)}</span><h2>Thi thử ${level.name}</h2>
-        <p>${questionsFor('mock', level.id).length} câu trong ${mockMinutes} phút. Đề mẫu do Little biên soạn.</p>
+        <p>${questionsFor('mock', level.id).length} câu trong ${mockMinutes} phút. Đề ngắn do Little biên soạn.</p>
         ${tested ? tag('Điểm cao nhất ' + state.progress['mock:' + level.id] + '%', 'green') : ''}
         ${button('Vào phòng thi ' + icon('arrow', 19), '/luyen-thi/thi-thu?cap=' + level.id)}</article>
     </div>
@@ -956,22 +966,25 @@ function mountLibrary() {
 
 function writingView() {
   return `<section class="shell">
-    ${pageHeading('Luy?n vi?t', 'Xem th? t? n?t r?i vi?t theo m?u b?ng chu?t ho?c ng?n tay.', crumb('/luyen-tap', 'Luy?n t?p'))}
+    ${pageHeading('Luyện viết', 'Xem thứ tự nét rồi viết theo mẫu bằng chuột hoặc ngón tay.', crumb('/luyen-tap', 'Luyện tập'))}
     <div id="writing"></div>
   </section>`;
 }
 
 function speakingView() {
-  const level = selectedLevel();
+  const level = selectedPracticeLevel();
   return `<section class="shell lesson-shell">${pageHeading('Luyện nói', 'Nghe mẫu, đọc theo và thu âm để nghe lại giọng của bạn.', crumb('/luyen-tap', 'Luyện tập'))}
-    ${levelTabs('/luyen-noi', level.id)}<div id="speaking"></div>
+    ${levelTabs('/luyen-noi', level.id, levels)}<div id="speaking"></div>
   </section>`;
 }
 
 function mountSpeaking(level) {
   const container = document.querySelector('#speaking');
-  const prompts = courseLessons(level, 'grammar').map(item => item.words[0]);
-  let index = 0, recorder, stream, url, revision = 0;
+  const bank = sentenceBank(level);
+  const roundSize = 8;
+  const groups = Array.from({ length: Math.ceil(bank.length / roundSize) }, (_, number) =>
+    bank.slice(number * roundSize, (number + 1) * roundSize));
+  let group = 0, prompts = groups[0], index = 0, recorder, stream, url, revision = 0;
   function release() {
     revision++;
     if (recorder?.state === 'recording') recorder.stop();
@@ -981,14 +994,27 @@ function mountSpeaking(level) {
   }
   function draw() {
     const sample = prompts[index];
-    const listen = sound(sample.example, 'Nghe câu mẫu');
-    container.innerHTML = `<article class="panel panel-pad speaking-card">
-      <span class="muted">Câu ${index + 1}/${prompts.length}</span><h2 lang="zh-Hans">${sample.example}</h2><p>${sample.translation}</p>
+    const listen = sound(sample.text, 'Nghe câu mẫu');
+    container.innerHTML = `<div class="library-controls"><label><span class="visually-hidden">Chọn nhóm câu</span>
+      <select data-speech-group>${groups.map((rows, number) =>
+        `<option value="${number}" ${number === group ? 'selected' : ''}>Câu ${number * roundSize + 1}–${number * roundSize + rows.length}</option>`).join('')}</select>
+      </label><p class="muted">${bank.length} câu mẫu HSK ${level}</p></div>
+      <article class="panel panel-pad speaking-card">
+      <span class="muted">Câu ${index + 1}/${prompts.length} trong nhóm</span><h2 lang="zh-Hans">${escape(sample.text)}</h2><p>${escape(sample.vietnamese)}</p>
       <div class="speaking-controls">${listen}<button type="button" data-speech="record" class="button secondary">${icon('mic', 20)} Thu âm</button><audio controls hidden></audio></div>
       <p role="status" id="record-status" class="muted"></p></article>
       <div class="lesson-footer"><button type="button" data-speech="prev" class="button secondary" ${index === 0 ? 'disabled' : ''}>Câu trước</button>
       <button type="button" data-speech="next" class="button primary">${index + 1 === prompts.length ? 'Lưu hoạt động' : 'Câu tiếp theo'} ${icon('arrow', 18)}</button></div>`;
   }
+  container.addEventListener('change', event => {
+    if (!event.target.matches('[data-speech-group]')) return;
+    release();
+    group = Number(event.target.value);
+    prompts = groups[group];
+    index = 0;
+    draw();
+    container.querySelector('[data-speech-group]').focus();
+  });
   container.addEventListener('click', async event => {
     const control = event.target.closest('[data-speech]');
     if (!control) return;
@@ -1045,8 +1071,16 @@ function mountSpeaking(level) {
         if (!container.isConnected) return;
         release();
         container.innerHTML = `<section class="panel result-card"><span class="result-icon">${icon('check', 28)}</span><h2>Đã lưu hoạt động luyện nói</h2>
-          <p class="muted">Bạn đã đi qua ${prompts.length} câu mẫu.</p>${button('Về trang luyện tập', '/luyen-tap', 'secondary')}</section>`;
+          <p class="muted">Bạn đã đi qua ${prompts.length} câu mẫu.</p>
+          <div class="result-actions">${button('Về trang luyện tập', '/luyen-tap', 'secondary')}
+          ${group + 1 < groups.length ? '<button type="button" data-speech="more" class="button primary">Nhóm câu tiếp theo</button>' : ''}</div></section>`;
       } catch (error) { showToast(error.message); control.disabled = false; }
+      return;
+    }
+    if (action === 'more') {
+      prompts = groups[++group];
+      index = 0;
+      draw();
       return;
     }
     release();
@@ -1126,8 +1160,9 @@ function render() {
       const mode = exerciseMode(id);
       if (!id) view = practiceView();
       else if (mode) {
-        view = practiceModeView(mode, level);
-        mount = () => mountExercises({ container: main.querySelector('#exercise'), mode: mode.id, level, getRows, update: updateLearned, escape, sound, toast: showToast });
+        const practiceLevel = selectedPracticeLevel().id;
+        view = practiceModeView(mode, practiceLevel);
+        mount = () => mountExercises({ container: main.querySelector('#exercise'), mode: mode.id, level: practiceLevel, getRows, update: updateLearned, escape, sound, toast: showToast });
       }
       break;
     }
@@ -1140,11 +1175,11 @@ function render() {
     case '/thu-vien': view = libraryView(); mount = mountLibrary; break;
     case '/hoc-tu': case '/luyen-tu': case '/ngu-phap':
       if (!id) view = picker(kind);
-      else if (item && !studyLevels(state.plan).some(level => level.id === item.level)) {
+      else if (item && kind === 'words' && !studyLevels(state.plan).some(level => level.id === item.level)) {
         go(route.section + '?cap=' + level, true);
         return;
       }
-      else if (item && (kind !== 'grammar' || item.grammar)) {
+      else if (item && (kind === 'grammar' ? item.grammar : item.words.length)) {
         view = kind === 'words' ? wordView(item) : quizView(kind, item.id, item);
         mount = kind === 'words' ? () => mountWords(item) : () => mountQuiz(kind, item.id);
       }
@@ -1160,7 +1195,7 @@ function render() {
       });
       break;
     }
-    case '/luyen-noi': view = speakingView(); mount = () => mountSpeaking(level); break;
+    case '/luyen-noi': view = speakingView(); mount = () => mountSpeaking(selectedPracticeLevel().id); break;
     case '/luyen-thi':
       if (!id) view = examView();
       else if (id === 'thi-thu' || id === 'luyen-tap') {

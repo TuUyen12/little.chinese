@@ -8,7 +8,7 @@ import { openDatabase, inWriteTransaction } from './database.js';
 import { dictionaryEntries, seedDictionary } from './dictionary.js';
 import { writingCatalog, writingStrokes, writingWords } from './writing-data.js';
 import { buildLearnedWorkbook } from './vocabulary-xlsx.js';
-import { levels, lessons, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
+import { levels, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
 
 const scryptAsync = promisify(scrypt);
 const root = fileURLToPath(new URL('./public/', import.meta.url));
@@ -57,7 +57,6 @@ const publicOrigin = configuredOrigin ? new URL(configuredOrigin).origin : null;
 const secureCookie = publicOrigin?.startsWith('https:') ? '; Secure' : '';
 const cookie = (value, age) => `little_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secureCookie}`;
 const strokeChars = new Set(Object.values(writingSets).flat());
-const lessonIds = new Set(lessons.map(item => item.id));
 const hasLevel = id => levels.some(item => item.id === id);
 const mimeTypes = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.mp4': 'video/mp4' };
 
@@ -184,15 +183,20 @@ async function examFor(user, id, db) {
   return exam;
 }
 
-const legacyExam = exam => !exam.id.startsWith('hsk30-');
+// The attempt ID keeps the same question order across reloads and releases.
+const isExpandedExam = exam => exam.id.startsWith('hsk30-v2-');
+const examVersion = exam => isExpandedExam(exam) ? 2 : exam.id.startsWith('hsk30-') ? 1 : 0;
+const examVariant = exam => isExpandedExam(exam) ? Number.parseInt(exam.id.slice(9, 17), 16) : 0;
+const examQuestions = exam => questionsFor('mock', exam.level, examVersion(exam), examVariant(exam));
 function examData(exam) {
-  return { id: exam.id, level: exam.level, timeLeftMs: Math.max(0, exam.deadline - Date.now()), answers: JSON.parse(exam.answers), finished: exam.finished !== null, legacy: legacyExam(exam) };
+  return { id: exam.id, level: exam.level, timeLeftMs: Math.max(0, exam.deadline - Date.now()), answers: JSON.parse(exam.answers),
+    finished: exam.finished !== null, legacy: examVersion(exam) === 0, version: examVersion(exam), variant: examVariant(exam) };
 }
 
 async function finishExam(user, id) {
   const result = await writeTransaction(async tx => {
     const exam = await examFor(user, id, tx);
-    const graded = grade(questionsFor('mock', exam.level, legacyExam(exam)), JSON.parse(exam.answers));
+    const graded = grade(examQuestions(exam), JSON.parse(exam.answers));
     if (exam.finished === null) {
       await tx.run('UPDATE exams SET finished = ?, score = ? WHERE id = ?', Date.now(), graded.score, exam.id);
       await saveProgress(user, 'mock:' + exam.level, graded.score, tx);
@@ -339,11 +343,12 @@ async function api(request, response, path) {
   }
   if (path === '/api/progress') {
     const { kind, id, answers } = fields;
-    const validLesson = ['words', 'review', 'grammar'].includes(kind) && lessonIds.has(id);
+    const item = lessonById.get(id);
+    const validLesson = kind === 'grammar' ? item?.grammar : ['words', 'review'].includes(kind) && item?.words.length;
     const validLevel = ['writing', 'speaking', 'prep'].includes(kind) && hasLevel(id);
     if (!validLesson && !validLevel) reject(400, 'Không tìm thấy hoạt động.');
     if (['review', 'grammar', 'prep'].includes(kind)) {
-      const questions = questionsFor(kind, id);
+      const questions = questionsFor(kind, id, fields.version === 2 ? 2 : 1);
       if (!questions.length || !Array.isArray(answers) || answers.length !== questions.length ||
           answers.some((answer, index) => !Number.isInteger(answer) || answer < 0 || answer >= questions[index].options.length)) {
         reject(400, 'Kiểm tra lại câu trả lời.');
@@ -354,7 +359,7 @@ async function api(request, response, path) {
     }
     if (kind === 'words') {
       await writeTransaction(async tx => {
-        for (const word of lessonById.get(id).words) await rememberWord(user.id, word, tx);
+        for (const word of item.words) await rememberWord(user.id, word, tx);
         await saveProgress(user, kind + ':' + id, null, tx);
       });
     } else await saveProgress(user, kind + ':' + id);
@@ -368,12 +373,16 @@ async function api(request, response, path) {
   }
   if (path === '/api/exam/start') {
     const level = fields.level;
+    const expanded = fields.version === 2;
     if (!hasLevel(level)) reject(400, 'Hãy chọn cấp độ HSK.');
     const data = await writeTransaction(async tx => {
       const existing = await tx.get('SELECT * FROM exams WHERE user_id = ? AND level = ? AND finished IS NULL', user.id, level);
-      if (existing) return examData(existing);
-      const id = 'hsk30-' + randomUUID();
-      await tx.run('INSERT INTO exams (id, user_id, level, deadline) VALUES (?, ?, ?, ?)', id, user.id, level, Date.now() + mockMinutes * 60000);
+      if (existing) {
+        if (isExpandedExam(existing) && !expanded) reject(409, 'Tải lại trang để tiếp tục đề này.');
+        return examData(existing);
+      }
+      const id = (expanded ? 'hsk30-v2-' : 'hsk30-') + randomUUID();
+      await tx.run('INSERT INTO exams (id, user_id, level, deadline) VALUES (?, ?, ?, ?)', id, user.id, level, Date.now() + (expanded ? mockMinutes : 8) * 60000);
       return examData(await examFor(user, id, tx));
     });
     return send(response, 200, data);
@@ -385,7 +394,7 @@ async function api(request, response, path) {
       if (exam.finished !== null || exam.deadline <= Date.now()) return { expired: true };
       const answers = JSON.parse(exam.answers);
       const { index, answer } = fields;
-      const question = questionsFor('mock', exam.level, legacyExam(exam))[index];
+      const question = examQuestions(exam)[index];
       if (index === answers.length - 1 && answers[index] === answer && question) return examData(exam);
       if (!Number.isInteger(index) || index !== answers.length || !question || !Number.isInteger(answer) || answer < 0 || answer >= question.options.length) {
         reject(400, 'Câu trả lời không hợp lệ.');
@@ -403,7 +412,8 @@ async function api(request, response, path) {
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
-    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js', '/writing.js'].includes(path)) {
+    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js',
+    '/writing.js', '/exam-practice.js', '/exercise-sentences.js', '/exercise-hsk2-extra.js', '/exercise-hsk3-extra.js', '/grammar-lessons.js'].includes(path)) {
     return join(root, path.slice(1));
   }
   if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt|mp4)$/.test(path)) return join(root, path.slice(1));

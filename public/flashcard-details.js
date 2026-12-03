@@ -1,4 +1,4 @@
-import { vocabulary } from './content.js';
+import { practiceExampleFor, vocabulary, wordById } from './content.js';
 import { flashExamples } from './flashcard-examples.js';
 
 const cedictSource = 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict';
@@ -110,11 +110,12 @@ function characterDetails(han, escape) {
 }
 
 export function flashDefinition(word, escape, sound) {
-  const example = flashExamples.get(word.han) ?? [word.example, word.translation];
+  const level = wordById.get(word.id)?.level;
+  const example = (level === '1' ? flashExamples.get(word.han) : practiceExampleFor(word)) ?? [word.example, word.translation];
   const references = dictionary?.words[word.han + '|' + word.pinyin];
   const referenceLabel = { 好玩儿: 'CC-CEDICT đối chiếu ở mục 好玩 (hǎowán).', 面条儿: 'CC-CEDICT đối chiếu ở mục 面条 (miàntiáo).',
     一点儿: 'CC-CEDICT đối chiếu ở mục 一点 (yīdiǎn).', 那里: 'CC-CEDICT ghi cách đọc nàli với âm nhẹ cuối.' }[word.han];
-  const notes = usageNotes.get(word.han);
+  const notes = level === '1' ? usageNotes.get(word.han) : undefined;
   const glyphs = [...new Set(Array.from(word.han).filter(char => /\p{Script=Han}/u.test(char)))];
   const mdbgEntry = 'https://www.mdbg.net/chinese/dictionary?page=worddict&wdrst=0&wdqb=' + encodeURIComponent(word.han);
   return `<div class="flash-definition">

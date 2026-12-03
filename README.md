@@ -26,8 +26,9 @@ Render phục vụ website, GitHub lưu mã nguồn và Turso lưu tài khoản,
 ## Học và luyện
 
 - Từ vựng HSK 1–3 được chia thành nhóm tối đa 12 thẻ. Thẻ có chữ Hán, pinyin có dấu, từ loại, nghĩa tiếng Việt và phần xem, viết theo thứ tự nét. Các từ dễ minh họa bằng đồ vật, người, thiên nhiên hoặc hành động có hình bên cạnh chữ Hán.
-- Trong **Luyện tập** hoặc **Luyện từ**, bạn có thể ghép thẻ, nghe chọn hoặc nghe gõ chữ Hán hay pinyin, nghe điền chỗ trống và dịch câu theo hai chiều. Bài dịch so đáp án với câu mẫu và các biến thể đã biên soạn.
-- **Luyện thi** hiển thị từ HSK 1 tới cấp mục tiêu. HSK 2 và HSK 3 mỗi cấp có bài luyện 14 câu và bài thi thử 16 câu, gồm từ vựng, nghe, đọc hiểu và điền từ. Đây là đề luyện ngắn do Little tự biên soạn.
+- Trong **Luyện tập** hoặc **Luyện từ**, có thể chọn HSK 1–3. Nối từ, nghe chọn và nghe gõ lần lượt lấy hết mục từ của cấp đã chọn qua các lượt. Kho câu mẫu dùng cho nghe điền từ, dịch Việt–Trung, Trung–Việt và luyện nói. Bài dịch chấp nhận các biến thể đã biên soạn.
+- **Ngữ pháp** có 10 bài cho mỗi cấp. **Luyện nói** cho chọn từng nhóm tối đa 8 câu từ kho câu mẫu của cấp đã chọn.
+- **Luyện thi** hiển thị từ HSK 1 tới cấp mục tiêu. Mỗi cấp có bài luyện 22 câu và đề thi thử ngắn 22 câu trong 12 phút, gồm từ vựng, nghe, đọc hiểu và điền từ do Little biên soạn.
 - **Danh sách các từ vựng đã học** lưu từ đã xem trong bài, ghi chú và trạng thái. Bôi đen chữ Hán để xem nghĩa tiếng Việt, pinyin và từ loại, nghe phát âm và thêm từ. Nếu cả cụm chưa có mục riêng, hộp tra thử tách thành các từ đã biết. Có thể nhập tay từ khác và xác nhận khi thêm trùng. Các dòng có cùng chữ Hán dùng chung trạng thái và có ghi chú riêng.
 - Nút **Tải Excel** xuất toàn bộ danh sách của tài khoản với định dạng bảng, ghi chú và lựa chọn trạng thái. Các nhóm HSK 1 có chủ đề nổi bật hiển thị tên chủ đề trong mục Học từ mới và Luyện từ.
 - **Kiểm tra nhanh** chấm mỗi từ một lần trong lượt, dù từ đó xuất hiện thêm ở phần lựa chọn. Nếu thiếu đáp án phân biệt được, bài chuyển sang tự nhớ nghĩa. Chỉ những thay đổi được chọn và xác nhận mới cập nhật trạng thái.

@@ -1,6 +1,12 @@
 import { hsk1 } from './hsk1.js';
 import { hsk23 } from './hsk23.js';
 import { examSituations } from './exam-hsk23.js';
+import { extraExamSituations } from './exam-practice.js';
+import { exerciseSentences } from './exercise-sentences.js';
+import { hsk2Extra } from './exercise-hsk2-extra.js';
+import { hsk3Extra } from './exercise-hsk3-extra.js';
+import { extraGrammarLessons } from './grammar-lessons.js';
+import { flashExamples } from './flashcard-examples.js';
 
 export const levels = [
   { id: '1', name: 'HSK 1', title: 'Bắt đầu từ cơ bản', description: 'Chào hỏi, gia đình và sinh hoạt hằng ngày.', color: 'orange' },
@@ -168,14 +174,15 @@ const officialUnits = Object.entries(officialRows).flatMap(([level, rows]) =>
     };
   }));
 
-export const lessons = [...sampleLessons, ...officialUnits];
+const grammarLessons = [...sampleLessons, ...extraGrammarLessons];
+export const lessons = [...grammarLessons, ...officialUnits];
 export const lessonById = new Map(lessons.map(unit => [unit.id, unit]));
 export const vocabulary = lessons.flatMap(unit => unit.words.map(word => ({
   ...word, level: unit.level, unitId: unit.id, lesson: unit.title, official: unit.official,
 })));
 export const wordById = new Map(vocabulary.map(word => [word.id, word]));
 export function courseLessons(level, kind) {
-  return (kind === 'grammar' ? sampleLessons : officialUnits).filter(unit => unit.level === level);
+  return (kind === 'grammar' ? grammarLessons : officialUnits).filter(unit => unit.level === level);
 }
 export function studyWords(level) {
   return courseLessons(level, 'words').flatMap(unit => unit.words);
@@ -223,16 +230,37 @@ function modernExam(kind, level) {
   return [...situations.slice(0, 3), ...questions, ...situations.slice(3)];
 }
 
-export function questionsFor(kind, id, legacyExam = false) {
+function shuffledExam(values, seed) {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor(seed / 0x100000000 * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function expandedExam(kind, level, variant) {
+  const words = shuffledExam(studyWords(level), Number(level) * 10007 + (kind === 'mock' ? 51 : 5) + variant);
+  const selected = [...new Map(words.map(word => [word.han, word])).values()].slice(0, 10);
+  const vocab = selected.map((word, index) => wordQuestion(word, words, index + variant));
+  const situations = [...(examSituations[level]?.[kind] ?? []), ...extraExamSituations[level][kind]];
+  return [...situations.filter(q => q.audio), ...vocab, ...situations.filter(q => !q.audio)];
+}
+
+export function questionsFor(kind, id, examVersion = 2, variant = 0) {
   if (kind === 'grammar') {
-    const item = lessons.find(value => value.id === id);
-    return item?.question ? [{ ...item.question, kind: 'Ngữ pháp' }] : [];
+    const item = lessonById.get(id);
+    return (item?.questions ?? (item?.question ? [item.question] : [])).map(question => ({ ...question, kind: 'Ngữ pháp' }));
   }
   if (kind === 'review') {
     const item = lessons.find(value => value.id === id);
     return item ? item.words.map((word, index) => wordQuestion(word, [...item.words, ...studyWords(item.level)], index)) : [];
   }
-  if (['prep', 'mock'].includes(kind) && ['2', '3'].includes(id) && !legacyExam) return modernExam(kind, id);
+  if (['prep', 'mock'].includes(kind) && levels.some(level => level.id === id)) {
+    if (examVersion === 2) return expandedExam(kind, id, variant);
+    if (examVersion === 1 && id !== '1') return modernExam(kind, id);
+  }
   const units = sampleLessons.filter(item => item.level === id);
   const pool = units.flatMap(item => item.words);
   const vocab = (kind === 'mock' ? [1, 6, 9, 14] : [0, 5, 8, 13])
@@ -257,7 +285,7 @@ function oldWordQuestion(word, pool, index) {
   return { prompt: 'Chọn nghĩa tiếng Việt.', text: word.han, hint: word.pinyin, options, answer, kind: 'Từ vựng', word };
 }
 
-export const mockMinutes = 8;
+export const mockMinutes = 12;
 const practiceSentences = {
   '1': [
     ['书', '我买了一本书，是昨天在书店买的。', 'Tôi mua một quyển sách, mua hôm qua ở hiệu sách.'],
@@ -285,14 +313,37 @@ const practiceSentences = {
   ],
 };
 
-export function sentenceBank(level) {
+const sentenceExamples = new Map();
+const extraSentences = { '2': hsk2Extra, '3': hsk3Extra };
+const practiceBanks = Object.fromEntries(levels.map(({ id: level }) => {
   const existing = sampleLessons.filter(unit => unit.level === level).flatMap(unit => unit.words)
     .filter(word => word.example.includes(word.han))
     .map(word => ({ ...word, text: word.example, vietnamese: word.translation }));
   const official = new Map(vocabulary.filter(word => word.official && Number(word.level) <= Number(level)).map(word => [word.han, word]));
-  const additional = (practiceSentences[level] ?? []).map(([han, text, vietnamese]) => ({ ...official.get(han), han, text, vietnamese }));
-  return [...existing, ...additional];
-}
+  const levelWords = studyWords(level);
+  const authored = [...exerciseSentences[level], ...(extraSentences[level] ?? [])];
+  const curated = authored.map(([han, text, vietnamese, vietnameseAlternates, chineseAlternates]) => {
+    const candidates = levelWords.filter(word => word.han === han);
+    const word = candidates.length === 1 ? candidates[0] : undefined;
+    if (word && !sentenceExamples.has(word.id)) sentenceExamples.set(word.id, [text, vietnamese]);
+    return { ...word, han, text, vietnamese, vietnameseAlternates, chineseAlternates };
+  });
+  const base = (practiceSentences[level] ?? []).map(([han, text, vietnamese]) => ({
+    ...official.get(han), han, text, vietnamese, ...(han === '书' && level === '1' ? { blankIndex: text.indexOf(han) } : {}),
+  }));
+  const flashcards = level === '1' ? Array.from(flashExamples, ([han, [text, vietnamese]]) =>
+    ({ ...official.get(han), han, text, vietnamese })).filter(row => official.has(row.han)) : [];
+  const rows = [...curated, ...base, ...existing, ...flashcards];
+  const bySentence = new Map();
+  for (const row of rows) {
+    const key = row.text.replace(/[\p{P}\s]/gu, '');
+    if (!bySentence.has(key)) bySentence.set(key, row);
+  }
+  return [level, [...bySentence.values()]];
+}));
+
+export const sentenceBank = level => practiceBanks[level] ?? [];
+export const practiceExampleFor = word => sentenceExamples.get(word.id);
 export const dayMs = 86400000;
 export const dateInVietnam = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 export const dayOffset = (date, amount) => new Date(Date.parse(date + 'T00:00:00Z') + amount * dayMs).toISOString().slice(0, 10);

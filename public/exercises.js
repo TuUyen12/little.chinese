@@ -1,5 +1,6 @@
-import { studyWords, sentenceBank } from './content.js';
+import { courseLessons, studyWords, sentenceBank } from './content.js';
 import { icon } from './icons.js';
+import { pronunciationFor } from './lexicon.js';
 
 const modes = [
   { id: 'pairs', name: 'Nối từ', subtitle: 'Lật và ghép thẻ chữ Hán với thẻ nghĩa.', icon: 'cards' },
@@ -27,6 +28,35 @@ function shuffle(values) {
 const tidy = text => text.toLowerCase().normalize('NFC').replace(/[\p{P}\p{Z}\s]/gu, '');
 const plainVietnamese = text => tidy(text).normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 const phonetic = pinyin => pinyin.toLowerCase().split('/').map(tidy);
+const glosses = meaning => meaning.toLowerCase().replace(/\([^)]*\)/g, '').split(/[,/;]/).map(plainVietnamese).filter(Boolean);
+
+function blankAt(word) {
+  if (Number.isInteger(word.blankIndex) && word.blankIndex >= 0 &&
+      word.text.startsWith(word.han, word.blankIndex)) return word.blankIndex;
+  const index = word.text.indexOf(word.han);
+  if (index !== word.text.lastIndexOf(word.han)) return -1;
+  return index;
+}
+
+const withBlank = (text, word, index) => text.slice(0, index) + '____' + text.slice(index + word.length);
+const usesSentences = mode => mode === 'cloze' || mode === 'translate';
+
+function eligibleSentences(mode, level) {
+  const seen = new Set();
+  return sentenceBank(level).filter(word => {
+    const index = mode === 'cloze' ? blankAt(word) : null;
+    if (index === -1) return false;
+    const key = index === null ? word.text : word.text + '|' + index;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function exerciseQuestionCount(mode, level) {
+  return usesSentences(mode) ? eligibleSentences(mode, level).length : studyWords(level).length;
+}
+
 const toneCode = piece => {
   const tones = { '\u0304': '1', '\u0301': '2', '\u030c': '3', '\u0300': '4' };
   let code = '5';
@@ -61,48 +91,84 @@ const alternateAnswers = new Map([
 ]);
 
 export function mountExercises({ container, mode, level, getRows, update, escape, sound, toast }) {
-  const pool = studyWords(level);
-  let run = 0;
+  const pool = studyWords(level).map(word => ({
+    ...word, readings: phonetic(word.pinyin), glosses: glosses(word.meaning),
+  }));
+  const sentences = usesSentences(mode);
+  const source = sentences ? eligibleSentences(mode, level) : pool;
+  const ambiguousHan = new Set(pool.filter(word => pool.some(other => other.id !== word.id && other.han === word.han)).map(word => word.han));
+  const wordsById = new Map(pool.map(word => [word.id, word]));
+  const groups = new Map([['', { label: 'Toàn bộ cấp độ', words: source, remaining: [], round: [] }]]);
+  if (!sentences) {
+    courseLessons(level, 'words').forEach((unit, index) => {
+      groups.set(unit.id, {
+        label: 'Nhóm ' + (index + 1) + ' · ' + unit.title,
+        words: unit.words.map(word => wordsById.get(word.id)),
+        remaining: [], round: [],
+      });
+    });
+  }
+  let groupId = '';
   let format = mode === 'translate' ? 'zh-vi' : 'han';
 
-  function practiceWords(number) {
-    const seen = new Map(getRows().map(word => [word.han, word]));
-    const priority = shuffle(pool.filter(word => seen.has(word.han) && !seen.get(word.han).mastered));
-    const fallback = shuffle(pool).filter(word => !priority.includes(word));
-    const unique = [];
-    for (const word of [...priority, ...fallback]) {
-      if (!unique.some(item => item.meaning === word.meaning)) unique.push(word);
-      if (unique.length === number) break;
+  function newRound(number) {
+    const group = groups.get(groupId);
+    let remaining = group.remaining;
+    if (!remaining.length) {
+      remaining = shuffle(group.words);
+      if (!sentences) {
+        const priority = new Set(getRows().filter(word => !word.mastered).map(word => word.han));
+        remaining = [...remaining.filter(word => priority.has(word.han)), ...remaining.filter(word => !priority.has(word.han))];
+      }
     }
-    const offset = run++ % Math.max(1, unique.length);
-    return [...unique.slice(offset), ...unique.slice(0, offset)];
+
+    function compatible(word, other) {
+      if (sentences) return word.text !== other.text && (mode !== 'translate' || word.vietnamese !== other.vietnamese);
+      if (word.han === other.han) return false;
+      return mode !== 'pairs' || (plainVietnamese(word.meaning) !== plainVietnamese(other.meaning) &&
+        !word.glosses.some(sense => other.glosses.includes(sense)));
+    }
+
+    const selected = [], later = [];
+    for (const word of remaining) {
+      if (selected.length < number && selected.every(other => compatible(word, other))) selected.push(word);
+      else later.push(word);
+    }
+    group.remaining = later;
+    return selected;
   }
 
   function mastery(words) {
-    if (!words.length) return '';
-    return `<div class="mastery-list">${words.map(word => {
+    const eligible = [...new Map(words.filter(word => word.id).map(word => [word.han, word])).values()];
+    if (!eligible.length) return '';
+    return `<div class="mastery-list">${eligible.map(word => {
       const mastered = getRows().some(row => row.han === word.han && row.mastered);
       return `<button type="button" class="choice" data-exercise-master="${word.id}" aria-pressed="${mastered}"><span lang="zh-Hans">${escape(word.han)}</span> ${mastered ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>`;
     }).join('')}</div>`;
   }
 
   function controls() {
+    const groupControl = groups.size > 1 ? `<div class="exercise-format"><label>Nhóm từ
+      <select name="exercise-group">${[...groups].map(([id, group]) =>
+        `<option value="${escape(id)}"${groupId === id ? ' selected' : ''}>${escape(group.label)}</option>`).join('')}</select>
+      </label></div>` : '';
     const choices = mode === 'translate' ? [['zh-vi', 'Trung → Việt'], ['vi-zh', 'Việt → Trung']] : [['han', 'Chữ Hán'], ['pinyin', 'Pinyin']];
-    if (!['listen-choice', 'listen-write', 'translate'].includes(mode)) return '';
-    return `<fieldset class="exercise-format"><legend>${mode === 'translate' ? 'Chiều dịch' : 'Dạng trả lời'}</legend><div class="choice-row">${choices.map(([id, label]) =>
+    if (!['listen-choice', 'listen-write', 'translate'].includes(mode)) return groupControl;
+    return groupControl + `<fieldset class="exercise-format"><legend>${mode === 'translate' ? 'Chiều dịch' : 'Dạng trả lời'}</legend><div class="choice-row">${choices.map(([id, label]) =>
       `<label class="choice pill-choice"><input type="radio" name="exercise-format" value="${id}" ${format === id ? 'checked' : ''}>${label}</label>`).join('')}</div></fieldset>`;
   }
 
-  function startPairs() {
-    const words = practiceWords(5);
+  function startPairs(words) {
     const cards = shuffle(words.flatMap((word, group) => [
-      { label: word.han, kind: 'Từ', group }, { label: word.meaning, kind: 'Nghĩa', group },
+      { label: word.han, kind: 'Từ', group, hint: ambiguousHan.has(word.han) ? word.pinyin + ' · ' + word.pos : '' },
+      { label: word.meaning, kind: 'Nghĩa', group },
     ]));
     const found = new Set();
     let opened = [], misses = 0, delayed;
     const panel = document.createElement('section');
     panel.className = 'panel panel-pad match-panel';
-    container.replaceChildren(panel);
+    container.innerHTML = controls();
+    container.append(panel);
 
     function draw(message = '') {
       panel.innerHTML = `<div class="match-header"><strong>${found.size}/${words.length} cặp</strong><span>Số lượt ghép sai ${misses}</span></div>
@@ -110,7 +176,8 @@ export function mountExercises({ container, mode, level, getRows, update, escape
           const correct = found.has(card.group);
           const visible = opened.includes(index) || correct;
           return `<button type="button" class="match-card" data-pair="${index}" aria-pressed="${visible}" ${correct ? 'disabled' : ''}>
-            <span ${card.kind === 'Từ' && visible ? 'lang="zh-Hans"' : ''}>${escape(visible ? card.label : 'Lật thẻ ' + card.kind.toLowerCase())}</span></button>`;
+            <span ${card.kind === 'Từ' && visible ? 'lang="zh-Hans"' : ''}>${escape(visible ? card.label : 'Lật thẻ ' + card.kind.toLowerCase())}</span>
+            ${visible && card.hint ? `<small>${escape(card.hint)}</small>` : ''}</button>`;
         }).join('')}</div>
         <p role="status" class="exercise-feedback">${message}</p>
         ${found.size === words.length ? mastery(words) : ''}
@@ -146,9 +213,7 @@ export function mountExercises({ container, mode, level, getRows, update, escape
     draw();
   }
 
-  function startQuestions() {
-    const sentences = ['cloze', 'translate'].includes(mode);
-    const words = sentences ? shuffle(sentenceBank(level)).slice(0, 6) : practiceWords(6);
+  function startQuestions(words) {
     let position = 0, score = 0, checked = false, currentChoice = '';
     const formatText = format === 'han' ? 'chữ Hán' : 'pinyin';
     const label = word => format === 'han' ? word.han : word.pinyin;
@@ -167,24 +232,36 @@ export function mountExercises({ container, mode, level, getRows, update, escape
       let text = '';
       if (mode === 'cloze') {
         prompt = 'Nghe câu và điền từ còn thiếu bằng chữ Hán.';
-        text = word.text.replace(word.han, '____');
+        text = withBlank(word.text, word.han, blankAt(word));
       } else if (mode === 'translate') {
         prompt = format === 'zh-vi' ? 'Dịch câu sau sang tiếng Việt.' : 'Dịch câu sau sang tiếng Trung.';
         text = format === 'zh-vi' ? word.text : word.vietnamese;
       }
+      const audio = sentences ? word.text : pronunciationFor(word);
+      if (!sentences && audio !== word.han && audio.includes(word.han)) {
+        prompt = 'Nghe cụm từ và ' + (mode === 'listen-choice' ? 'chọn ' : 'gõ ') + formatText + ' cho phần còn thiếu.';
+        text = withBlank(audio, word.han, audio.indexOf(word.han));
+      }
       if (mode === 'listen-choice') {
-        const sameSound = new Set(phonetic(word.pinyin));
-        const alternatives = shuffle(pool).filter(other => other.han !== word.han && phonetic(other.pinyin).every(item => !sameSound.has(item)));
-        const unique = [...new Set(alternatives.map(label))].slice(0, 3);
-        options = shuffle([label(word), ...unique]);
+        const usedSounds = new Set(word.readings);
+        const usedWords = new Set([word.han]);
+        const unique = [label(word)];
+        for (const other of shuffle(pool)) {
+          if (usedWords.has(other.han) || other.readings.some(reading => usedSounds.has(reading))) continue;
+          unique.push(label(other));
+          usedWords.add(other.han);
+          other.readings.forEach(reading => usedSounds.add(reading));
+          if (unique.length === 4) break;
+        }
+        options = shuffle(unique);
       }
       const needsClue = mode === 'listen-write' && format === 'han' && pool.some(other =>
-        other.han !== word.han && phonetic(other.pinyin).some(value => phonetic(word.pinyin).includes(value)));
+        other.han !== word.han && other.readings.some(value => word.readings.includes(value)));
       panel.innerHTML = `<div class="lesson-step"><span>Câu ${position + 1}/${words.length}</span><progress value="${position}" max="${words.length}" aria-label="Tiến độ luyện tập"></progress></div>
         <article class="panel panel-pad question">
           <h2 tabindex="-1">${prompt}</h2>
           ${text ? `<p class="exercise-prompt" ${format !== 'vi-zh' ? 'lang="zh-Hans"' : ''}>${escape(text)}</p>` : ''}
-          ${listening ? `<div class="exercise-audio">${sound(sentences ? word.text : word.han, 'Phát âm thanh')}<span>Phát âm thanh</span></div>` : ''}
+          ${listening ? `<div class="exercise-audio">${sound(audio, 'Phát âm thanh')}<span>Phát âm thanh</span></div>` : ''}
           ${needsClue ? `<p class="muted">Gợi ý nghĩa để phân biệt từ đồng âm là ${escape(word.meaning)}</p>` : ''}
           <form class="exercise-response">
             ${mode === 'listen-choice' ? `<div class="options">${options.map((option, index) => `<button type="button" class="option" data-choice="${index}" aria-pressed="false"><span>${'ABCD'[index]}</span><b ${format === 'han' ? 'lang="zh-Hans"' : ''}>${escape(option)}</b></button>`).join('')}</div>` :
@@ -223,8 +300,13 @@ export function mountExercises({ container, mode, level, getRows, update, escape
       let correct = false;
       if (mode === 'listen-choice') correct = given === target;
       else if (mode === 'listen-write' && format === 'pinyin') correct = pinyinChecks(given, target);
-      else if (mode === 'translate' && format === 'zh-vi') correct = [target, ...(alternateAnswers.get(word.text) ?? [])].some(answer => plainVietnamese(answer) === plainVietnamese(given));
-      else correct = tidy(given) === tidy(target);
+      else if (mode === 'translate') {
+        const alternatives = format === 'zh-vi'
+          ? [...(word.vietnameseAlternates ?? []), ...(alternateAnswers.get(word.text) ?? [])]
+          : (word.chineseAlternates ?? []);
+        const normalize = format === 'zh-vi' ? plainVietnamese : tidy;
+        correct = [target, ...alternatives].some(answer => normalize(answer) === normalize(given));
+      } else correct = tidy(given) === tidy(target);
       checked = true;
       if (correct) score++;
       if (input) input.readOnly = true;
@@ -242,9 +324,16 @@ export function mountExercises({ container, mode, level, getRows, update, escape
     draw();
   }
 
-  function start() {
-    if (mode === 'pairs') startPairs();
-    else startQuestions();
+  function start(reuse = false) {
+    const group = groups.get(groupId);
+    if (!reuse || !group.round.length) group.round = newRound(mode === 'pairs' ? 5 : 6);
+    const round = group.round;
+    if (!round.length) {
+      container.innerHTML = '<p class="panel panel-pad">Chưa có bài phù hợp với cấp độ này.</p>';
+      return;
+    }
+    if (mode === 'pairs') startPairs(round);
+    else startQuestions(round);
   }
 
   container.addEventListener('click', async event => {
@@ -262,9 +351,15 @@ export function mountExercises({ container, mode, level, getRows, update, escape
     finally { button.disabled = false; }
   });
   container.addEventListener('change', event => {
+    if (event.target.name === 'exercise-group' && groups.has(event.target.value)) {
+      groupId = event.target.value;
+      start(true);
+      container.querySelector('select[name=exercise-group]')?.focus();
+      return;
+    }
     if (event.target.name !== 'exercise-format') return;
     format = event.target.value;
-    start();
+    start(true);
     container.querySelector('input[name=exercise-format]:checked')?.focus();
   });
   start();

@@ -1071,6 +1071,7 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
 .exercise-links { margin-top: 14px; }
 .exercise-prompt { font-size: clamp(21px, 4vw, 37px); margin: 12px 0; }
 .exercise-format { margin: 0 0 16px; }
+.exercise-format select[name="exercise-group"] { display: block; max-width: 100%; margin-top: 6px; }
 .exercise-audio { display: flex; align-items: center; gap: 11px; margin: 12px 0; font-weight: 690; color: #733809; }
 .exercise-response { display: grid; justify-items: start; gap: 12px; margin-top: 10px; }
 .exercise-response .options, .exercise-response > label { width: 100%; }
