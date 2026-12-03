@@ -396,66 +396,107 @@ function wordView(item) {
 
 function mountWords(item) {
   const container = document.querySelector('#flashcard');
+  const compact = window.matchMedia('(max-width: 760px)');
   let index = 0;
   let revealed = false;
   let saving = false;
   let showStrokes = false;
+  let backHasStrokes = false;
   let strokeCleanup;
   let finishing = false;
 
   function showFace() {
     const card = container.querySelector('.flashcard');
-    card.classList.toggle('is-flipped', revealed);
+    const flipped = revealed || (compact.matches && showStrokes);
+    card.classList.toggle('is-flipped', flipped);
     card.querySelectorAll('.flash-face').forEach((face, faceIndex) => {
-      const visible = revealed === Boolean(faceIndex);
+      const visible = flipped === Boolean(faceIndex);
       face.inert = !visible;
       face.setAttribute('aria-hidden', String(!visible));
     });
-    card.querySelector('[data-card="flip"]').setAttribute('aria-pressed', String(revealed));
+    card.querySelector('.flash-definition-face').hidden = backHasStrokes;
+    card.querySelector('#flash-strokes-back').hidden = !backHasStrokes;
+    const flip = card.querySelector('[data-card="flip"]');
+    flip.setAttribute('aria-pressed', String(flipped));
+    flip.querySelector('.flip-label').textContent = flipped ? 'Về mặt trước' : 'Lật thẻ';
+    const strokes = card.querySelector('[data-card="strokes"]');
+    strokes.setAttribute('aria-expanded', String(showStrokes));
+    strokes.querySelector('span').textContent = showStrokes ? 'Đóng ô viết' : 'Thứ tự nét và cách viết';
   }
   function draw() {
     strokeCleanup?.();
     strokeCleanup = undefined;
     const word = item.words[index];
     const illustration = illustrationFor(word);
+    const sidePanel = showStrokes && !compact.matches;
+    backHasStrokes = compact.matches && showStrokes;
     container.innerHTML = `<div class="lesson-step"><span>Thẻ ${index + 1}/${item.words.length}</span>${progress(index + 1, item.words.length)}</div>
-      <div class="flash-layout ${showStrokes ? 'with-strokes' : ''}"><article class="panel flashcard">
+      <div class="flash-layout ${sidePanel ? 'with-strokes' : ''}"><article class="panel flashcard">
         <div class="card-tools">${sound(word.han)}${bookmark(word)}</div>
-        <button class="flash-flip-button" type="button" data-card="flip" aria-pressed="false"><span aria-hidden="true">↻</span> Lật thẻ</button>
+        <button class="flash-flip-button" type="button" data-card="flip" aria-pressed="false"><span aria-hidden="true">↻</span> <span class="flip-label">Lật thẻ</span></button>
         <div class="flash-flip-layer">
           <div class="flash-face flash-front ${illustration ? 'flash-front-illustrated' : ''}">
-            ${illustration ? `<span class="flash-illustration" role="img" aria-label="${escape(illustration.label)}" style="background-image:url('/assets/flash-${illustration.name}.webp');background-position:${illustration.x}% ${illustration.y}%"></span>` : ''}
+            ${illustration ? `<div class="flash-art-frame"><span class="flash-illustration" role="img" aria-label="${escape(illustration.label)}" style="background-image:url('/assets/flash-${illustration.name}.webp');background-position:${illustration.x}% ${illustration.y}%;translate:${illustration.offsetX}% ${illustration.offsetY}%"></span></div>` : ''}
             <div class="flash-word"><div class="flash-han" lang="zh-Hans">${word.han}</div><div class="pinyin">${escape(word.pinyin)}</div></div>
           </div>
-          <div class="flash-face flash-back" inert aria-hidden="true">${flashDefinition(word, escape, sound)}</div>
+          <div class="flash-face flash-back" inert aria-hidden="true">
+            <div class="flash-definition-face">${flashDefinition(word, escape, sound)}</div>
+            <section class="card-stroke" id="flash-strokes-back" aria-labelledby="flash-strokes-title" hidden>
+              <h2 id="flash-strokes-title">Thứ tự nét và cách viết</h2>
+              <div class="flash-strokes-content"></div>
+            </section>
+          </div>
         </div>
-        <div class="flash-stroke-action"><button class="button secondary" type="button" data-card="strokes" aria-expanded="${showStrokes}">${icon('pen', 18)} ${showStrokes ? 'Đóng ô viết' : 'Thứ tự nét và cách viết'}</button></div>
+        <div class="flash-stroke-action"><button class="button secondary" type="button" data-card="strokes" aria-expanded="false" aria-controls="${compact.matches ? 'flash-strokes-back' : 'flash-strokes-side'}">${icon('pen', 18)} <span>Thứ tự nét và cách viết</span></button></div>
       </article>
-      ${showStrokes ? '<section class="panel panel-pad card-stroke" aria-label="Cách viết chữ Hán" id="flash-strokes"></section>' : ''}</div>
+      <section class="panel panel-pad card-stroke" aria-label="Cách viết chữ Hán" id="flash-strokes-side" ${sidePanel ? '' : 'hidden'}></section></div>
       <div class="lesson-footer">
         <button class="button secondary" type="button" data-card="prev" ${index === 0 ? 'disabled' : ''}>${icon('back', 18)} Thẻ trước</button>
         <button class="button primary" type="button" data-card="next">${index + 1 === item.words.length ? 'Hoàn thành bài' : 'Thẻ tiếp theo'} ${icon('arrow', 18)}</button>
       </div>`;
     showFace();
-    if (showStrokes) strokeCleanup = mountCardStrokes(container.querySelector('#flash-strokes'), word.han, escape);
+    if (showStrokes) {
+      const panel = sidePanel ? '#flash-strokes-side' : '.flash-strokes-content';
+      strokeCleanup = mountCardStrokes(container.querySelector(panel), word.han, escape);
+    }
   }
+
+  function handleViewport() {
+    if (!finishing) draw();
+  }
+  compact.addEventListener('change', handleViewport);
 
   container.addEventListener('click', async event => {
     const control = event.target.closest('[data-card]');
     const card = event.target.closest('.flashcard');
     const selected = window.getSelection();
     const selectingCard = selected && !selected.isCollapsed && card?.contains(selected.anchorNode);
-    const onCard = card && !selectingCard && !event.target.closest('a, button, summary, details, input, select, textarea, [contenteditable]');
+    const onCard = card && !selectingCard && !event.target.closest('a, button, summary, details, input, select, textarea, [contenteditable], .card-stroke');
     const action = control?.dataset.card ?? (onCard ? 'flip' : null);
     if (!action || (saving && action !== 'flip')) return;
     if (action === 'strokes') {
       showStrokes = !showStrokes;
-      draw();
-      container.querySelector('[data-card="strokes"]').focus({ preventScroll: true });
+      if (!compact.matches) {
+        draw();
+        container.querySelector('[data-card="strokes"]').focus({ preventScroll: true });
+        return;
+      }
+      revealed = false;
+      backHasStrokes = true;
+      showFace();
+      if (showStrokes && !strokeCleanup) {
+        strokeCleanup = mountCardStrokes(container.querySelector('.flash-strokes-content'), item.words[index].han, escape);
+      }
       return;
     }
     if (action === 'flip') {
+      if (compact.matches && showStrokes) {
+        showStrokes = false;
+        showFace();
+        return;
+      }
       revealed = !revealed;
+      if (revealed) backHasStrokes = false;
       if (!revealed) container.querySelectorAll('.flash-back details[open]').forEach(detail => { detail.open = false; });
       showFace();
       if (revealed) {
@@ -506,7 +547,7 @@ function mountWords(item) {
   });
   draw();
   const refreshDefinition = () => {
-    const back = container.querySelector('.flash-back');
+    const back = container.querySelector('.flash-definition-face');
     if (!back || !container.isConnected || finishing) return;
     const open = back.querySelector('details[open]');
     const focusedSummary = document.activeElement === open?.querySelector('summary');
@@ -517,7 +558,10 @@ function mountWords(item) {
     }
   };
   loadFlashDictionary().then(refreshDefinition, refreshDefinition);
-  return () => strokeCleanup?.();
+  return () => {
+    compact.removeEventListener('change', handleViewport);
+    strokeCleanup?.();
+  };
 }
 
 function quizView(kind, id, item) {

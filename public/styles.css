@@ -788,7 +788,7 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
 @media (min-width: 1300px) {
   .shell:not(.auth-layout):not(.plan-shell):not(.lesson-shell):not(.flash-shell) { width: min(100% - 94px, 1480px); }
   .lesson-shell { max-width: 870px; }
-  .flash-shell { max-width: 1080px; }
+  .flash-shell { max-width: 1240px; }
   .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .exercise-links { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tool-card h3 { font-size: 1.12rem; }
@@ -848,9 +848,10 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
   font-weight: 750;
   font-size: .84rem;
 }
-.flash-flip-button span { font-size: 1.3rem; line-height: 1; }
+.flash-flip-button [aria-hidden] { font-size: 1.3rem; line-height: 1; }
 .flash-flip-button:hover { background: #ffeedc; }
 .flash-flip-layer {
+  position: relative;
   display: grid;
   grid-template-areas: "face";
   transform-style: preserve-3d;
@@ -867,13 +868,34 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
 .flash-face[inert] { pointer-events: none; }
 .flash-front { display: grid; place-content: center; justify-items: center; text-align: center; min-height: 275px; gap: 10px; }
 .flash-word { display: grid; justify-items: center; gap: 8px; min-width: 0; }
-.flash-front-illustrated { grid-template-columns: auto minmax(0, max-content); align-items: center; gap: clamp(16px, 5vw, 60px); }
-.flash-illustration { width: clamp(105px, 21vw, 210px); aspect-ratio: 1; background-size: 600% 600%; background-repeat: no-repeat; }
+.flash-front-illustrated {
+  width: min(100%, 880px);
+  justify-self: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(16px, 4vw, 52px);
+}
+.flash-art-frame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 276px);
+  aspect-ratio: 1;
+  padding: clamp(13px, 2vw, 25px);
+  border: 1px solid #efdcc8;
+  border-radius: 26px;
+  background: #fffaf4;
+}
+.flash-illustration { width: min(100%, 220px); aspect-ratio: 1; background-size: 600% 600%; background-repeat: no-repeat; }
 .flash-layout.with-strokes .flash-front-illustrated { gap: 14px; }
-.flash-layout.with-strokes .flash-illustration { width: clamp(90px, 12vw, 160px); }
-@media (max-width: 560px) {
-  .flash-front-illustrated { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .flash-front-illustrated .flash-illustration { width: clamp(100px, 35vw, 170px); }
+.flash-layout.with-strokes .flash-art-frame { max-width: 216px; }
+.flash-strokes-content { display: grid; justify-items: center; gap: 9px; width: 100%; }
+#flash-strokes-back h2 { font-size: clamp(1rem, 4vw, 1.35rem); }
+#flash-strokes-back .writing-grid { width: min(100%, 216px); }
+#flash-strokes-back .writing-controls .button { min-height: 42px; padding-inline: 11px; }
+@media (max-width: 760px) {
+  .flash-front-illustrated { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .flash-art-frame { width: clamp(100px, 37vw, 152px); padding: 9px; border-radius: 17px; }
+  .flashcard:not(.is-flipped) .flash-back { position: absolute; inset: 0; }
 }
 .flash-back { transform: rotateY(180deg); }
 .flash-definition { max-width: 690px; margin-inline: auto; }
