@@ -455,25 +455,39 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 .video-media video { display: block; width: 100%; aspect-ratio: 16 / 9; }
 .video-overlay {
   position: absolute;
-  inset-inline: 7%;
-  bottom: clamp(68px, 15%, 82px);
+  inset-inline: 0;
+  bottom: clamp(62px, 13%, 74px);
+  width: max-content;
+  max-width: min(calc(100% - 12px), 740px);
+  margin-inline: auto;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: #241b17ed;
+  gap: 1px;
   color: #fffaf2;
   text-align: center;
   pointer-events: none;
 }
+.video-overlay .video-caption-line {
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #231914df;
+  line-height: 1.2;
+}
 .video-overlay[hidden], .video-transcript[hidden] { display: none; }
 .video-caption-line { line-height: 1.36; overflow-wrap: anywhere; }
 .video-caption-line[data-video-line="han"] { font-size: clamp(1.1rem, 2vw, 1.55rem); font-weight: 720; user-select: text; -webkit-user-select: text; }
-.video-overlay .video-caption-line[data-video-line="han"] { pointer-events: auto; }
+.video-overlay .video-caption-line[data-video-line="han"] { font-size: clamp(1.02rem, 2.05vw, 1.45rem); pointer-events: auto; }
 .video-caption-line[data-video-line="pinyin"] { color: #834416; }
 .video-overlay .video-caption-line[data-video-line="pinyin"] { color: #ffdabb; }
-.video-overlay .video-caption-line:not([lang="zh-Hans"]) { font-size: clamp(.79rem, 1.65vw, 1.05rem); }
+.video-overlay .video-caption-line:not([lang="zh-Hans"]) {
+  font-family: Arial, sans-serif;
+  font-size: clamp(.75rem, 1.45vw, 1rem);
+}
+@media (max-width: 535px) {
+  .video-overlay { bottom: 48px; }
+  .video-overlay .video-caption-line { padding-inline: 4px; }
+}
 .video-transcript { min-width: 0; overflow: hidden; }
 .video-transcript h2 { padding: 14px 15px; font-size: 1.17rem; background: #fff2e4; border-bottom: 1px solid var(--border); }
 .video-cues { max-height: min(51vh, 410px); overflow-y: auto; }
@@ -503,9 +517,6 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 }
 @media (max-width: 535px) {
   .video-catalog { grid-template-columns: minmax(0, 1fr); }
-  .video-lesson[data-video-mode="overlay"] video { min-height: 220px; object-fit: contain; }
-  .video-overlay { inset-inline: 3%; padding-block: 4px; }
-  .video-overlay .video-caption-line { line-height: 1.28; }
 }
 @media (max-width: 760px) { .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px), (max-height: 540px) and (pointer: coarse) {

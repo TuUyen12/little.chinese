@@ -31,7 +31,8 @@ const lessons = [
       [3.04, 4.62, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
       [4.62, 6.54, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
       [6.54, 8.67, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
-      [8.67, 12.1, '不，那不是杂志。那是字典。', 'Bù, nà bú shì zázhì. Nà shì zìdiǎn.', 'Không, kia không phải tạp chí. Đó là từ điển.'],
+      [8.67, 10.95, '不，那不是杂志。', 'Bù, nà bú shì zázhì.', 'Không, kia không phải tạp chí.'],
+      [10.95, 12.1, '那是字典。', 'Nà shì zìdiǎn.', 'Đó là từ điển.'],
     ],
   },
   {
@@ -89,9 +90,9 @@ export function videoCatalog({ level, pageHeading, escape }) {
 
 export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
   const credits = lesson.recording
-    ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng phần hình, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
+    ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng cảnh từ tranh minh họa tạo bằng AI, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
         <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.`
-    : `Kịch bản, phần hình và phụ đề do Little biên soạn. Âm thanh dùng giọng tiếng Quan thoại tổng hợp từ mô hình Icefall AISHELL-3.
+    : `Little biên soạn lời thoại, phụ đề và dựng cảnh từ tranh minh họa tạo bằng AI. Giọng Quan thoại được tổng hợp bằng mô hình Icefall AISHELL-3.
         <a href="https://huggingface.co/csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06" target="_blank" rel="noopener noreferrer">Mô hình và giấy phép Apache 2.0</a>.`;
   return `<section class="shell video-lesson" data-video-mode="transcript">
     ${pageHeading(escape(lesson.title), 'HSK ' + lesson.level + ' · ' + escape(lesson.description), crumb(route + '?cap=' + lesson.level, 'Học qua video'))}
