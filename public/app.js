@@ -362,17 +362,16 @@ function resourcesView() {
     </nav>
     <div class="resource-grid">
       ${products.map(product => `
-        <article class="panel resource-card" data-tone="${product.tone}">
+        <a class="panel resource-card" data-tone="${product.tone}" href="${product.url}" target="_blank" rel="sponsored noopener noreferrer"
+          aria-label="Xem ${escape(product.title)} trên TikTok Shop">
           <img class="resource-photo" src="${productPreviews + product.image}~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg"
             alt="Ảnh sản phẩm ${escape(product.title)}" width="800" height="800" referrerpolicy="no-referrer" decoding="async">
           <div class="resource-copy">
             ${tag(resourceCategories[product.category].label)}
-            <h2>${escape(product.title)}</h2>
+            <h2>${escape(product.title)} ${icon('arrow', 18)}</h2>
             <p>${escape(product.description)}</p>
-            <a class="button secondary" href="${product.url}" target="_blank" rel="sponsored noopener noreferrer"
-              aria-label="Xem ${escape(product.title)} trên TikTok Shop">Xem trên TikTok Shop ${icon('arrow', 18)}</a>
           </div>
-        </article>`).join('')}
+        </a>`).join('')}
     </div>
   </section>`;
 }
