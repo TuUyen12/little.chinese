@@ -17,18 +17,20 @@ const lessons = [
   {
     id: 'day-la-gi',
     title: 'Đây là gì?',
-    description: 'Nghe cách hỏi và gọi tên sách, bút máy và từ điển.',
+    description: 'Nghe cách hỏi và gọi tên sách, bút máy, tạp chí và từ điển.',
     level: '1',
-    duration: 12.1,
+    duration: 15.67,
     recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-1.ogg',
+    sourceNote: 'Cảnh sách và bút máy dùng clip Gemini với giọng gốc. Cảnh tạp chí và từ điển dùng hoạt hình của Little và bản thu do Supernaturalist đưa vào phạm vi công cộng.',
+    speakers: ['Thỏ', 'Gấu trúc', 'Thỏ', 'Gấu trúc', 'Thỏ', 'Gấu trúc', 'Gấu trúc'],
     captions: [
-      [0, 1.55, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
-      [1.55, 3.04, '这是书。', 'Zhè shì shū.', 'Đây là sách.'],
-      [3.04, 4.62, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
-      [4.62, 6.54, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
-      [6.54, 8.67, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
-      [8.67, 10.95, '不，那不是杂志。', 'Bù, nà bú shì zázhì.', 'Không, kia không phải tạp chí.'],
-      [10.95, 12.1, '那是字典。', 'Nà shì zìdiǎn.', 'Đó là từ điển.'],
+      [0.18, 1.24, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
+      [2.48, 3.64, '这是书。', 'Zhè shì shū.', 'Đây là sách.'],
+      [4.98, 6.14, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
+      [7.56, 8.97, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
+      [10, 12.13, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
+      [12.13, 14.41, '不，那不是杂志。', 'Bù, nà bú shì zázhì.', 'Không, kia không phải tạp chí.'],
+      [14.41, 15.66, '那是字典。', 'Nà shì zìdiǎn.', 'Đó là từ điển.'],
     ],
   },
   {
@@ -106,7 +108,7 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
   const credits = lesson.videoSource === 'gemini'
     ? `Cảnh hoạt hình do Gemini tạo từ khung hình tham chiếu và được người dùng chỉnh sửa. Little lồng giọng Quan thoại bằng Kokoro và căn giờ phụ đề.
         <a href="https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html" target="_blank" rel="noopener noreferrer">Mô hình Kokoro v1.1</a>.`
-    : lesson.recording ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng hoạt hình 2D, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
+    : lesson.recording ? `${escape(lesson.sourceNote || 'Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng hoạt hình 2D, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.')}
         <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.`
     : `Little biên soạn lời thoại, phụ đề và dựng hoạt hình 2D theo từng lượt nói. Giọng Quan thoại được tổng hợp bằng mô hình Icefall AISHELL-3.
         <a href="https://huggingface.co/csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06" target="_blank" rel="noopener noreferrer">Mô hình và giấy phép Apache 2.0</a>.`;
