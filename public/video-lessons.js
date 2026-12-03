@@ -12,10 +12,6 @@ const languageOptions = [
   ['pinyin', 'zh-Latn-pinyin', 'Pinyin'],
   ['translation', 'vi', 'Tiếng Việt'],
 ];
-const displayOptions = [
-  ['transcript', 'Phụ đề bên cạnh'],
-  ['overlay', 'Phụ đề trên video'],
-];
 const lessons = [
   ...dialogueVideos,
   {
@@ -97,13 +93,28 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
   return `<section class="shell video-lesson" data-video-mode="transcript">
     ${pageHeading(escape(lesson.title), 'HSK ' + lesson.level + ' · ' + escape(lesson.description), crumb(route + '?cap=' + lesson.level, 'Học qua video'))}
     <div class="level-tabs video-modes" role="group" aria-label="Vị trí phụ đề">
-      ${displayOptions.map(([mode, label], index) => `<button type="button" class="choice" data-video-display="${mode}" aria-pressed="${!index}">${label}</button>`).join('')}
+      <button type="button" class="choice" data-video-display="transcript" aria-pressed="true">
+        <span class="video-mode-side">Phụ đề bên cạnh</span><span class="video-mode-below">Phụ đề bên dưới</span>
+      </button>
+      <button type="button" class="choice" data-video-display="overlay" aria-pressed="false">Phụ đề trên video</button>
     </div>
     <div class="video-layout">
-      <div class="video-media">
-        <video src="/assets/${lesson.id}.mp4" poster="/assets/${lesson.id}.webp"
-          controls playsinline preload="metadata" aria-label="Video ${escape(lesson.title)}"></video>
-        <div class="video-overlay" hidden></div>
+      <div class="video-player">
+        <div class="video-media">
+          <video playsinline webkit-playsinline width="960" height="540" preload="metadata"
+            src="/assets/${lesson.id}.mp4" poster="/assets/${lesson.id}.webp" aria-label="Video ${escape(lesson.title)}"></video>
+          <div class="video-overlay" hidden></div>
+        </div>
+        <div class="video-controls" role="group" aria-label="Điều khiển video" hidden>
+          <button type="button" class="button primary video-play" data-video-play>Phát</button>
+          <div class="video-progress">
+            <input type="range" data-video-progress min="0" max="${lesson.duration}" step="0.01" value="0" aria-label="Vị trí phát video" disabled>
+            <span data-video-elapsed aria-hidden="true">00:00 / ${timeLabel(lesson.duration)}</span>
+          </div>
+          <button type="button" class="icon-button" data-video-mute aria-label="Tắt tiếng">${icon('volume', 20)}</button>
+          <button type="button" class="icon-button" data-video-fullscreen aria-label="Toàn màn hình" hidden>${icon('fullscreen', 20)}</button>
+        </div>
+        <p class="video-playback-error" role="status"></p>
       </div>
       <section class="panel video-transcript" aria-label="Toàn bộ phụ đề">
         <h2>Toàn bộ phụ đề</h2>
@@ -126,8 +137,93 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
   </section>`;
 }
 
+function isVideoFullscreen(video) {
+  return document.fullscreenElement === video || video.webkitDisplayingFullscreen === true;
+}
+
+function mountVideoControls(player, video, lessonDuration) {
+  const controls = player.querySelector('.video-controls');
+  const play = controls.querySelector('[data-video-play]');
+  const progress = controls.querySelector('[data-video-progress]');
+  const elapsed = controls.querySelector('[data-video-elapsed]');
+  const mute = controls.querySelector('[data-video-mute]');
+  const fullscreen = controls.querySelector('[data-video-fullscreen]');
+  const status = player.querySelector('.video-playback-error');
+  const touchLayout = window.matchMedia('(max-width: 760px), (pointer: coarse)');
+  const standardFullscreen = document.fullscreenEnabled && typeof video.requestFullscreen === 'function';
+
+  function updateControls() {
+    const inline = touchLayout.matches && !isVideoFullscreen(video);
+    video.controls = !inline;
+    controls.hidden = !inline;
+    player.toggleAttribute('data-inline-controls', inline);
+    fullscreen.hidden = !standardFullscreen && !video.webkitSupportsFullscreen;
+  }
+
+  function updateProgress() {
+    const duration = Number.isFinite(video.duration) ? video.duration : lessonDuration;
+    progress.max = duration;
+    progress.disabled = video.readyState < 1;
+    progress.value = video.currentTime;
+    const time = timeLabel(video.currentTime) + ' / ' + timeLabel(duration);
+    elapsed.textContent = time;
+    progress.setAttribute('aria-valuetext', time);
+  }
+
+  function updatePlayButton() {
+    play.textContent = video.paused ? 'Phát' : 'Tạm dừng';
+  }
+
+  function showPlaybackError() {
+    status.textContent = 'Không phát được video. Bạn thử tải lại trang.';
+  }
+
+  function togglePlayback() {
+    if (!video.paused) {
+      video.pause();
+      return;
+    }
+    status.textContent = '';
+    video.play()?.catch(error => {
+      if (error.name !== 'AbortError') showPlaybackError();
+    });
+  }
+
+  play.addEventListener('click', togglePlayback);
+  video.addEventListener('click', () => {
+    if (!video.controls) togglePlayback();
+  });
+  progress.addEventListener('input', () => { video.currentTime = Number(progress.value); });
+  mute.addEventListener('click', () => { video.muted = !video.muted; });
+  video.addEventListener('volumechange', () => {
+    mute.setAttribute('aria-label', video.muted ? 'Bật tiếng' : 'Tắt tiếng');
+    mute.innerHTML = icon(video.muted ? 'volumeOff' : 'volume', 20);
+  });
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (standardFullscreen) await video.requestFullscreen();
+      else video.webkitEnterFullscreen();
+    } catch {
+      status.textContent = 'Không mở được chế độ toàn màn hình.';
+    }
+  });
+  for (const event of ['play', 'pause', 'ended']) video.addEventListener(event, updatePlayButton);
+  for (const event of ['durationchange', 'loadedmetadata', 'timeupdate']) video.addEventListener(event, updateProgress);
+  for (const event of ['loadedmetadata', 'webkitbeginfullscreen', 'webkitendfullscreen']) video.addEventListener(event, updateControls);
+  video.addEventListener('error', showPlaybackError);
+  document.addEventListener('fullscreenchange', updateControls);
+  touchLayout.addEventListener?.('change', updateControls);
+  updateControls();
+  updateProgress();
+  return () => {
+    document.removeEventListener('fullscreenchange', updateControls);
+    touchLayout.removeEventListener?.('change', updateControls);
+  };
+}
+
 export function mountVideoLesson(section, lesson, escape) {
   const video = section.querySelector('video');
+  const resetControls = mountVideoControls(section.querySelector('.video-player'), video, lesson.duration);
   const overlay = section.querySelector('.video-overlay');
   const transcript = section.querySelector('.video-transcript');
   const list = section.querySelector('.video-cues');
@@ -159,9 +255,8 @@ export function mountVideoLesson(section, lesson, escape) {
   }
 
   function syncFullscreenTrack() {
-    const fullscreen = document.fullscreenElement === video || video.webkitDisplayingFullscreen;
     const columns = languages.flatMap((input, index) => input.checked ? [index + 2] : []);
-    if (!fullscreen || section.dataset.videoMode !== 'overlay' || !columns.length) {
+    if (!isVideoFullscreen(video) || section.dataset.videoMode !== 'overlay' || !columns.length) {
       if (fullscreenTrack) fullscreenTrack.mode = 'disabled';
       return;
     }
@@ -206,6 +301,7 @@ export function mountVideoLesson(section, lesson, escape) {
   video.addEventListener('webkitendfullscreen', syncFullscreenTrack);
   updateCue();
   return () => {
+    resetControls();
     document.removeEventListener('fullscreenchange', syncFullscreenTrack);
     video.pause();
   };
