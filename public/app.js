@@ -13,15 +13,16 @@ const header = document.querySelector('#site-header');
 const main = document.querySelector('#main');
 const toast = document.querySelector('#toast');
 const tools = [
-  { path: '/hoc-tu', title: 'Học từ mới', description: 'Từ vựng theo chủ đề', art: 'words', icon: 'book' },
-  { path: '/luyen-viet', title: 'Luyện viết', description: 'Từng nét, đúng thứ tự', art: 'writing', icon: 'pen' },
-  { path: '/luyen-noi', title: 'Luyện nói', description: 'Phát âm và giao tiếp', art: 'speaking', icon: 'mic' },
-  { path: '/ngu-phap', title: 'Ngữ pháp', description: 'Hiểu và áp dụng cấu trúc câu', art: 'grammar', icon: 'cards' },
-  { path: '/luyen-tu', title: 'Luyện từ', description: 'Ghi nhớ từ đã học', icon: 'cards' },
-  { path: '/luyen-thi#practice', title: 'Luyện thi', description: 'Ôn từ vựng và ngữ pháp', icon: 'target' },
-  { path: '/luyen-thi#mock', title: 'Thi thử', description: 'Làm bài có giới hạn thời gian', icon: 'file' },
-  { path: '/tu-da-hoc', title: 'Từ vựng đã học', description: 'Xem, ghi chú và cập nhật từ đã thuộc', icon: 'chart' },
+  { path: '/hoc-tu', title: 'Học từ mới', description: 'Từ vựng theo chủ đề', art: 'words', icon: 'book', tone: 'mint' },
+  { path: '/luyen-viet', title: 'Luyện viết', description: 'Từng nét, đúng thứ tự', art: 'writing', icon: 'pen', tone: 'sky' },
+  { path: '/luyen-noi', title: 'Luyện nói', description: 'Phát âm và giao tiếp', art: 'speaking', icon: 'mic', tone: 'rose' },
+  { path: '/ngu-phap', title: 'Ngữ pháp', description: 'Hiểu và áp dụng cấu trúc câu', art: 'grammar', icon: 'cards', tone: 'butter' },
+  { path: '/luyen-tu', title: 'Luyện từ', description: 'Ghi nhớ từ đã học', icon: 'cards', tone: 'lilac' },
+  { path: '/luyen-thi#practice', title: 'Luyện thi', description: 'Ôn từ vựng và ngữ pháp', icon: 'target', tone: 'sky' },
+  { path: '/luyen-thi#mock', title: 'Thi thử', description: 'Làm bài có giới hạn thời gian', icon: 'file', tone: 'lilac' },
+  { path: '/tu-da-hoc', title: 'Từ vựng đã học', description: 'Xem, ghi chú và cập nhật từ đã thuộc', icon: 'chart', tone: 'mint' },
 ];
+const levelTones = { 1: 'peach', 2: 'mint', 3: 'lilac' };
 const nav = [
   ['/', 'Trang chủ'], ['/lo-trinh', 'Lộ trình HSK'], ['/luyen-tap', 'Luyện tập'], ['/thu-vien', 'Thư viện'], ['/luyen-thi', 'Luyện thi'],
   ['/tai-lieu', 'Tài liệu & dụng cụ'],
@@ -31,6 +32,7 @@ const studyProducts = [
   {
     title: 'Giáo trình New HSK 3.0',
     category: 'Sách và tài liệu',
+    tone: 'mint',
     description: 'Giáo trình luyện HSK 3.0 kèm file nghe MP3 và slide bài giảng theo giới thiệu của shop.',
     image: '08d8f66be33c4041a076405634539f6c',
     url: 'https://vt.tiktok.com/ZS95jY1MjNprF-U49iS/',
@@ -38,6 +40,7 @@ const studyProducts = [
   {
     title: 'Combo giáo trình và sổ tay HSK 3',
     category: 'Sách và tài liệu',
+    tone: 'sky',
     description: 'Bộ giáo trình và sổ tay HSK 3 thuộc bộ New HSK 3.0 của Zenbooks.',
     image: 'fa2a565a56de48adad8e1b7f2f9546ed',
     url: 'https://vt.tiktok.com/ZS95jY2mWjryP-Ywuuh/',
@@ -45,6 +48,7 @@ const studyProducts = [
   {
     title: 'Flashcard từ vựng HSK 1–3',
     category: 'Dụng cụ học tập',
+    tone: 'lilac',
     description: 'Bộ thẻ từ HSK 3.0 của Tiếng Trung Leyi, có audio đi kèm theo giới thiệu của shop.',
     image: 'be6d0925b9aa4c9aa2893e6085543434',
     url: 'https://vt.tiktok.com/ZS95jYBHtVyaa-9FoMz/',
@@ -151,11 +155,11 @@ function landing() {
     </div>
   </section>
   <section class="guest-features" aria-label="Các tính năng học tập">
-    ${tools.slice(0, 4).map(item => `<a class="guest-card" href="${item.path}">
+    ${tools.slice(0, 4).map(item => `<a class="guest-card" data-tone="${item.tone}" href="${item.path}">
       ${art(item.art)}<div><h2>${item.title}</h2><p>${item.description}</p></div></a>`).join('')}
   </section>
   <section class="guest-intros" aria-label="Khám phá Little. Trung">
-    <article class="guest-intro">
+    <article class="guest-intro" data-tone="lilac">
       <div class="intro-copy">${tag('HSK 1 · 300 mục từ')}<h2>Học từ mới ngay trên điện thoại</h2>
         <p>Mỗi thẻ có chữ Hán, pinyin, nghĩa tiếng Việt và phát âm. Mở ô viết để xem từng nét chạy theo thứ tự rồi tự viết theo mẫu.</p>
         ${button('Khám phá thẻ từ ' + icon('arrow', 18), '/hoc-tu?cap=1')}</div>
@@ -168,11 +172,11 @@ function landing() {
         </div></div>
       </div>
     </article>
-    <article class="guest-intro intro-reverse">
+    <article class="guest-intro intro-reverse" data-tone="mint">
       <div class="intro-copy"><h2>Từ đã học có chỗ để xem lại</h2>
         <p>Thẻ đã học xuất hiện trong một bảng riêng. Bạn có thể lọc từ chưa thuộc, ghi chú ngay trên từng dòng hoặc lưu thêm từ vừa gặp trong bài luyện.</p>
         ${button('Xem danh sách từ ' + icon('arrow', 18), '/tu-da-hoc', 'secondary')}</div>
-      <div class="phone-scene phone-scene-second" aria-label="Minh họa danh sách từ vựng đã học trên điện thoại">
+      <div class="phone-scene" aria-label="Minh họa danh sách từ vựng đã học trên điện thoại">
         <div class="phone"><div class="phone-camera"></div><div class="phone-screen">
           <div class="phone-brand"><b>little.</b> ${icon('search', 16)}</div><div class="phone-title">Từ vựng đã học</div>
           <table class="phone-sheet"><thead><tr><th>Từ</th><th>Pinyin</th><th>Status</th></tr></thead>
@@ -181,7 +185,7 @@ function landing() {
         </div></div>
       </div>
     </article>
-    <div class="guest-try"><div><h2>Ôn lại theo cách bạn muốn</h2><p>Ghép thẻ, nghe và chọn chữ, gõ pinyin hoặc dịch câu theo hai chiều.</p></div>${button('Vào luyện tập ' + icon('arrow', 18), '/luyen-tap')}</div>
+    <div class="guest-try" data-tone="butter"><div><h2>Ôn lại theo cách bạn muốn</h2><p>Ghép thẻ, nghe và chọn chữ, gõ pinyin hoặc dịch câu theo hai chiều.</p></div>${button('Vào luyện tập ' + icon('arrow', 18), '/luyen-tap')}</div>
   </section>`;
 }
 
@@ -267,7 +271,7 @@ function stageFor(percent) {
 }
 
 function toolGrid(items = tools) {
-  return `<div class="tool-grid">${items.map(item => `<a class="tool-card panel" href="${item.path}">
+  return `<div class="tool-grid">${items.map(item => `<a class="tool-card panel" data-tone="${item.tone}" href="${item.path}">
     <span class="tool-icon">${icon(item.icon, 24)}</span><div><h3>${item.title}</h3><p>${item.description}</p></div>${icon('chevron', 18)}
   </a>`).join('')}</div>`;
 }
@@ -306,15 +310,15 @@ function homeView() {
       </div>
     </div>
     <div class="home-summary">
-      <article class="panel next-panel">
+      <article class="panel next-panel" data-tone="mint">
         <span class="tool-icon">${icon('book', 24)}</span><div><p class="overline">Bài học tiếp theo</p><h2>${next?.title ?? 'Ôn tập ' + level.name}</h2></div>
         ${button((next ? 'Vào bài học' : 'Luyện thi') + icon('arrow', 19), next ? unitNext(next) : '/luyen-thi', 'primary')}
       </article>
-      <a class="panel progress-panel" href="/tien-do"><div><strong>Tiến độ ${level.name}</strong><b>${summary.percent}%</b></div>
+      <a class="panel progress-panel" data-tone="sky" href="/tien-do"><div><strong>Tiến độ ${level.name}</strong><b>${summary.percent}%</b></div>
         ${progress(summary.done, summary.total)}<div class="muted"><span>${learnedCount} từ đã học</span><span>${summary.done}/${summary.total} hoạt động</span></div>
       </a>
     </div>
-    <section class="panel next-panel quick-home">
+    <section class="panel next-panel quick-home" data-tone="lilac">
       <span class="tool-icon">${icon('target', 25)}</span>
       <div><h2>Kiểm tra nhanh</h2><p class="muted">Ôn ngẫu nhiên tối đa 10 từ đã học, kể cả từ đã thuộc.</p></div>
       ${button('Bắt đầu ' + icon('arrow', 18), '/kiem-tra-nhanh', 'primary', 'aria-label="Bắt đầu kiểm tra nhanh"')}
@@ -333,7 +337,7 @@ function resourcesView() {
     <p class="resource-disclosure"><strong>Liên kết tiếp thị</strong> Little. Trung có thể nhận hoa hồng nếu bạn mua hàng qua các liên kết trên trang này.</p>
     <div class="resource-grid">
       ${studyProducts.map(product => `
-        <article class="panel resource-card">
+        <article class="panel resource-card" data-tone="${product.tone}">
           <img class="resource-photo" src="${productPreviews + product.image}~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg"
             alt="Ảnh sản phẩm ${escape(product.title)}" width="800" height="800" referrerpolicy="no-referrer" decoding="async">
           <div class="resource-copy">
@@ -373,7 +377,7 @@ function roadmapView() {
   return `<section class="shell">
     ${pageHeading('Lộ trình HSK', `${syllabusCount(level.id)} mục từ mới theo đề cương thi HSK 3.0.`)}
     ${levelTabs('/lo-trinh', level.id)}
-    <div class="panel track-summary"><div>${tag(level.name, level.color)}<h2>${level.title}</h2><p>${level.description}</p></div><div>${tag(...stageFor(summary.percent))}<strong>${summary.percent}%</strong>${progress(summary.done, summary.total)}</div></div>
+    <div class="panel track-summary" data-tone="${levelTones[level.id]}"><div>${tag(level.name, level.color)}<h2>${level.title}</h2><p>${level.description}</p></div><div>${tag(...stageFor(summary.percent))}<strong>${summary.percent}%</strong>${progress(summary.done, summary.total)}</div></div>
     <div class="roadmap-extra">${button('Ngữ pháp ' + level.name, '/ngu-phap?cap=' + level.id, 'secondary')}${button('Danh sách từ đã học', '/tu-da-hoc', 'secondary')}</div>
     <div class="unit-list">${courseLessons(level.id, 'words').map((item, index) => {
       const kinds = item.official ? ['words', 'review'] : ['words', 'review', 'grammar'];
@@ -406,7 +410,7 @@ function progressView() {
     ${pageHeading('Tiến độ học tập', 'Theo dõi hoạt động đã hoàn thành và kết quả thi thử.', crumb('/', 'Trang chủ'))}
     <div class="progress-grid">${studyLevels(state.plan).map(level => {
       const summary = levelProgress(level.id);
-      return `<article class="panel panel-pad progress-card"><header>${tag(level.name, level.color)}${tag(...stageFor(summary.percent))}</header>
+      return `<article class="panel panel-pad progress-card" data-tone="${levelTones[level.id]}"><header>${tag(level.name, level.color)}${tag(...stageFor(summary.percent))}</header>
         <h2>${summary.percent}%</h2>${progress(summary.done, summary.total)}
         <p class="muted">${summary.done}/${summary.total} hoạt động</p>
         ${button('Xem lộ trình ' + level.name, '/lo-trinh?cap=' + level.id, 'secondary')}</article>`;
@@ -487,7 +491,7 @@ function mountWords(item) {
     const sidePanel = showStrokes && !compact.matches;
     backHasStrokes = compact.matches && showStrokes;
     container.innerHTML = `<div class="lesson-step"><span>Thẻ ${index + 1}/${item.words.length}</span>${progress(index + 1, item.words.length)}</div>
-      <div class="flash-layout ${sidePanel ? 'with-strokes' : ''}"><article class="panel flashcard">
+      <div class="flash-layout ${sidePanel ? 'with-strokes' : ''}"><article class="panel flashcard" data-tone="${levelTones[item.level]}">
         <div class="card-tools">${sound(word.han)}${bookmark(word)}</div>
         <button class="flash-flip-button" type="button" data-card="flip" aria-pressed="false"><span aria-hidden="true">↻</span> <span class="flip-label">Lật thẻ</span></button>
         <div class="flash-flip-layer">
@@ -801,11 +805,11 @@ function examView() {
   return `<section class="shell">${pageHeading('Luyện thi HSK', subtitle)}
     ${levelTabs('/luyen-thi', level.id, examLevels())}
     <div class="exam-grid">
-      <article id="practice" class="panel panel-pad exam-tile"><span class="tool-icon">${icon('target', 28)}</span><h2>Luyện thi ${level.name}</h2>
+      <article id="practice" class="panel panel-pad exam-tile" data-tone="sky"><span class="tool-icon">${icon('target', 28)}</span><h2>Luyện thi ${level.name}</h2>
         <p>${questionsFor('prep', level.id).length} câu tự biên soạn. Xem phản hồi sau mỗi câu.</p>
         ${completed('prep', level.id) ? tag('Đã hoàn thành', 'green') : ''}
         ${button('Bắt đầu luyện ' + icon('arrow', 19), '/luyen-thi/luyen-tap?cap=' + level.id)}</article>
-      <article id="mock" class="panel panel-pad exam-tile tone"><span class="tool-icon">${icon('file', 28)}</span><h2>Thi thử ${level.name}</h2>
+      <article id="mock" class="panel panel-pad exam-tile" data-tone="lilac"><span class="tool-icon">${icon('file', 28)}</span><h2>Thi thử ${level.name}</h2>
         <p>${questionsFor('mock', level.id).length} câu trong ${mockMinutes} phút. Đề mẫu do Little biên soạn.</p>
         ${tested ? tag('Điểm cao nhất ' + state.progress['mock:' + level.id] + '%', 'green') : ''}
         ${button('Vào phòng thi ' + icon('arrow', 19), '/luyen-thi/thi-thu?cap=' + level.id)}</article>
