@@ -334,7 +334,10 @@ function pageHeading(title, subtitle, back) {
 function resourcesView() {
   return `<section class="shell resources-shell">
     ${pageHeading('Tài liệu, dụng cụ tham khảo', 'Giáo trình, sổ tay và thẻ từ để học và ôn tiếng Trung.')}
-    <p class="resource-disclosure"><strong>Liên kết tiếp thị</strong> Little. Trung có thể nhận hoa hồng nếu bạn mua hàng qua các liên kết trên trang này.</p>
+    <div class="resource-disclosure">
+      <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và trải nghiệm kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh — hoàn toàn không tăng thêm chi phí của bạn.</p>
+      <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm!</p>
+    </div>
     <div class="resource-grid">
       ${studyProducts.map(product => `
         <article class="panel resource-card" data-tone="${product.tone}">
