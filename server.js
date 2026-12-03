@@ -378,7 +378,7 @@ async function api(request, response, path) {
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
-    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js'].includes(path)) {
+    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js'].includes(path)) {
     return join(root, path.slice(1));
   }
   if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt|mp4)$/.test(path)) return join(root, path.slice(1));

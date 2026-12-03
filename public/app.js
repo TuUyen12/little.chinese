@@ -1215,7 +1215,7 @@ function render() {
     case '/': view = state.user ? homeView() : landing(); break;
     case '/tai-lieu': view = resourcesView(); mount = mountResourceNotice; break;
     case '/hoc-qua-video':
-      if (!id) view = videoCatalog({ pageHeading, escape });
+      if (!id) view = videoCatalog({ level: route.query.get('cap'), pageHeading, escape });
       else if (currentVideo) {
         view = videoLessonView(currentVideo, { pageHeading, crumb, escape });
         mount = () => mountVideoLesson(main.querySelector('.video-lesson'), currentVideo, escape);

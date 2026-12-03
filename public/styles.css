@@ -435,16 +435,19 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 .resource-copy h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; font-size: clamp(1.1rem, 2vw, 1.38rem); line-height: 1.27; }
 .resource-copy h2 svg { color: var(--pastel-ink); }
 .resource-copy p { color: var(--muted); font-size: .9rem; }
-.video-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); max-width: 1100px; }
+.video-level { margin-top: 25px; }
+.video-level > h2 { margin-bottom: 12px; font-size: clamp(1.4rem, 2.35vw, 2rem); }
+.video-catalog { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); }
 .video-card { min-width: 0; overflow: hidden; }
 .video-card:hover { border-color: var(--pastel-ink); }
-.video-card:hover h2 { text-decoration: underline; text-underline-offset: .13em; }
+.video-card:hover h3 { text-decoration: underline; text-underline-offset: .13em; }
 .video-card-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; }
 .video-card-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.video-card-art span { position: absolute; top: 68%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--action); }
+.video-card-play { position: absolute; top: 66%; display: grid; place-items: center; width: clamp(36px, 4.2vw, 48px); aspect-ratio: 1; border-radius: 50%; background: var(--action); }
+.video-duration { position: absolute; right: 10px; bottom: 10px; padding: 3px 7px; border-radius: 7px; color: #fff; background: #28201cef; font-size: .75rem; font-variant-numeric: tabular-nums; font-weight: 670; }
 .video-card-art .play { margin-left: 3px; border-top-width: 8px; border-bottom-width: 8px; border-left-width: 13px; }
 .video-card-copy { padding: clamp(14px, 2.2vw, 23px); }
-.video-card-copy h2 { margin-bottom: 5px; font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.video-card-copy h3 { margin-bottom: 5px; font-size: clamp(1.2rem, 2vw, 1.55rem); }
 .video-card-copy p { color: var(--muted); }
 .video-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: clamp(12px, 2vw, 22px); }
 .video-lesson[data-video-mode="overlay"] .video-layout { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
@@ -493,12 +496,14 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 .video-credits p { margin-top: 5px; }
 .video-credits a { color: #843f14; text-decoration: underline; }
 @media (max-width: 760px) {
+  .video-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .video-layout { grid-template-columns: minmax(0, 1fr); }
   .video-cues { max-height: 310px; }
   .video-media { border-radius: 15px; }
 }
 @media (max-width: 535px) {
   .video-catalog { grid-template-columns: minmax(0, 1fr); }
+  .video-lesson[data-video-mode="overlay"] video { min-height: 220px; object-fit: contain; }
   .video-overlay { inset-inline: 3%; padding-block: 4px; }
   .video-overlay .video-caption-line { line-height: 1.28; }
 }

@@ -1,6 +1,12 @@
 import { icon } from './icons.js';
+import { dialogueVideos } from './video-dialogues.js';
 
 const route = '/hoc-qua-video';
+const levels = [
+  { id: '1', name: 'HSK 1', tone: 'peach' },
+  { id: '2', name: 'HSK 2', tone: 'mint' },
+  { id: '3', name: 'HSK 3', tone: 'sky' },
+];
 const languageOptions = [
   ['han', 'zh-Hans', 'Tiếng Trung'],
   ['pinyin', 'zh-Latn-pinyin', 'Pinyin'],
@@ -11,11 +17,13 @@ const displayOptions = [
   ['overlay', 'Phụ đề trên video'],
 ];
 const lessons = [
+  ...dialogueVideos,
   {
     id: 'day-la-gi',
     title: 'Đây là gì?',
     description: 'Nghe cách hỏi và gọi tên sách, bút máy và từ điển.',
-    tone: 'peach',
+    level: '1',
+    duration: 12.1,
     recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-1.ogg',
     captions: [
       [0, 1.55, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
@@ -30,7 +38,8 @@ const lessons = [
     id: 'gioi-thieu-ban-be',
     title: 'Giới thiệu bạn bè',
     description: 'Nghe cách giới thiệu quốc tịch, nghề nghiệp và mối quan hệ.',
-    tone: 'mint',
+    level: '2',
+    duration: 13.08,
     recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-2.ogg',
     captions: [
       [0, 2.09, '王明是中国人。', 'Wáng Míng shì Zhōngguó rén.', 'Vương Minh là người Trung Quốc.'],
@@ -54,21 +63,38 @@ function captionLines(cue, escape) {
     `<p class="video-caption-line" data-video-line="${key}" lang="${lang}"${key === 'han' ? ' data-lookup' : ''}>${escape(cue[index + 2])}</p>`).join('');
 }
 
-export function videoCatalog({ pageHeading, escape }) {
+export function videoCatalog({ level, pageHeading, escape }) {
+  const selected = levels.find(item => item.id === level);
   return `<section class="shell">
-    ${pageHeading('Học qua video', 'Luyện nghe tiếng Trung với phụ đề chữ Hán, pinyin và tiếng Việt.')}
-    <div class="video-catalog">
-      ${lessons.map(lesson => `<a class="panel video-card" data-tone="${lesson.tone}" href="${route}/${lesson.id}">
-        <div class="video-card-art"><img src="/assets/${lesson.id}.webp" alt="" width="960" height="540"><span aria-hidden="true"><i class="play"></i></span></div>
-        <div class="video-card-copy"><h2>${escape(lesson.title)}</h2><p>${escape(lesson.description)}</p></div>
-      </a>`).join('')}
-    </div>
+    ${pageHeading('Học qua video', 'Chọn cấp độ gợi ý và luyện nghe với phụ đề chữ Hán, pinyin và tiếng Việt.')}
+    <nav class="level-tabs" aria-label="Lọc video theo cấp độ HSK">
+      <a class="choice" href="${route}"${selected ? '' : ' aria-current="page"'}>Tất cả</a>
+      ${levels.map(item => `<a class="choice" href="${route}?cap=${item.id}"${selected === item ? ' aria-current="page"' : ''}>${item.name}</a>`).join('')}
+    </nav>
+    ${(selected ? [selected] : levels).map(item => `<section class="video-level" aria-labelledby="video-level-${item.id}">
+      <h2 id="video-level-${item.id}">${item.name}</h2>
+      <div class="video-catalog">
+        ${lessons.filter(lesson => lesson.level === item.id).map(lesson => `<a class="panel video-card" data-tone="${item.tone}" href="${route}/${lesson.id}">
+          <div class="video-card-art">
+            <img src="/assets/${lesson.id}.webp" alt="" width="960" height="540" loading="lazy">
+            <span class="video-card-play" aria-hidden="true"><i class="play"></i></span>
+            <small class="video-duration" aria-label="Thời lượng ${timeLabel(lesson.duration)}">${timeLabel(lesson.duration)}</small>
+          </div>
+          <div class="video-card-copy"><h3>${escape(lesson.title)}</h3><p>${escape(lesson.description)}</p></div>
+        </a>`).join('')}
+      </div>
+    </section>`).join('')}
   </section>`;
 }
 
 export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
+  const credits = lesson.recording
+    ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng phần hình, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
+        <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.`
+    : `Kịch bản, phần hình và phụ đề do Little biên soạn. Âm thanh dùng giọng tiếng Quan thoại tổng hợp từ mô hình Icefall AISHELL-3.
+        <a href="https://huggingface.co/csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06" target="_blank" rel="noopener noreferrer">Mô hình và giấy phép Apache 2.0</a>.`;
   return `<section class="shell video-lesson" data-video-mode="transcript">
-    ${pageHeading(escape(lesson.title), escape(lesson.description), crumb(route, 'Học qua video'))}
+    ${pageHeading(escape(lesson.title), 'HSK ' + lesson.level + ' · ' + escape(lesson.description), crumb(route + '?cap=' + lesson.level, 'Học qua video'))}
     <div class="level-tabs video-modes" role="group" aria-label="Vị trí phụ đề">
       ${displayOptions.map(([mode, label], index) => `<button type="button" class="choice" data-video-display="${mode}" aria-pressed="${!index}">${label}</button>`).join('')}
     </div>
@@ -94,8 +120,7 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
     </fieldset>
     <p class="muted video-hint">Bôi đen chữ Hán trong phụ đề để tra nghĩa và lưu từ.</p>
     <details class="video-credits"><summary>Nguồn và giấy phép</summary>
-      <p>Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng phần hình, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
-        <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.</p>
+      <p>${credits}</p>
     </details>
   </section>`;
 }
@@ -117,7 +142,7 @@ export function mountVideoLesson(section, lesson, escape) {
   }
 
   function updateCue() {
-    const time = video.currentTime;
+    const time = Math.round(video.currentTime * 1000) / 1000;
     const next = video.ended ? -1 : lesson.captions.findIndex(([start, end]) => time >= start && time < end);
     if (next === active) return;
     rows[active]?.removeAttribute('aria-current');
