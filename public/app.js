@@ -344,12 +344,16 @@ function resourcesView() {
     ${pageHeading('Tài liệu, dụng cụ tham khảo', 'Giáo trình, sổ tay và thẻ từ để học và ôn tiếng Trung.')}
     <aside class="resource-notice" aria-label="Thông báo về các liên kết mua hàng">
       <div class="resource-disclosure" id="resource-disclosure" data-tone="blush">
-        <div class="resource-notice-heading">
-          <strong>Về các liên kết mua hàng</strong>
-          <button class="icon-button resource-notice-close" type="button" aria-label="Đóng thông báo">${icon('close', 19)}</button>
+        <strong class="resource-letter-label">Gửi bạn từ Little.chinese</strong>
+        <span class="resource-letter-clip" aria-hidden="true"></span>
+        <div class="resource-notice-copy">
+          <div class="resource-notice-heading">
+            <strong>Về các liên kết mua hàng</strong>
+            <button class="icon-button resource-notice-close" type="button" aria-label="Đóng thông báo">${icon('close', 19)}</button>
+          </div>
+          <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và chọn lọc kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh <em>(hoàn toàn không tăng thêm chi phí của bạn)</em>.</p>
+          <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm! <span class="resource-letter-heart" aria-hidden="true">❤️</span></p>
         </div>
-        <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và chọn lọc kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh (hoàn toàn không tăng thêm chi phí của bạn).</p>
-        <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm!</p>
       </div>
       <button class="button secondary resource-notice-toggle" type="button" aria-label="Thông báo" title="Thông báo"
         aria-controls="resource-disclosure" aria-expanded="false">
