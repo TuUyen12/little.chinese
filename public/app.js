@@ -14,13 +14,13 @@ const main = document.querySelector('#main');
 const toast = document.querySelector('#toast');
 const tools = [
   { path: '/hoc-tu', title: 'Học từ mới', description: 'Từ vựng theo chủ đề', art: 'words', icon: 'book', tone: 'mint' },
-  { path: '/luyen-viet', title: 'Luyện viết', description: 'Từng nét, đúng thứ tự', art: 'writing', icon: 'pen', tone: 'sky' },
-  { path: '/luyen-noi', title: 'Luyện nói', description: 'Phát âm và giao tiếp', art: 'speaking', icon: 'mic', tone: 'rose' },
-  { path: '/ngu-phap', title: 'Ngữ pháp', description: 'Hiểu và áp dụng cấu trúc câu', art: 'grammar', icon: 'cards', tone: 'butter' },
+  { path: '/luyen-viet', title: 'Luyện viết', description: 'Từng nét, đúng thứ tự', art: 'writing', icon: 'pen', tone: 'peach' },
+  { path: '/luyen-noi', title: 'Luyện nói', description: 'Phát âm và giao tiếp', art: 'speaking', icon: 'mic', tone: 'butter' },
+  { path: '/ngu-phap', title: 'Ngữ pháp', description: 'Hiểu và áp dụng cấu trúc câu', art: 'grammar', icon: 'cards', tone: 'rose' },
   { path: '/luyen-tu', title: 'Luyện từ', description: 'Ghi nhớ từ đã học', icon: 'cards', tone: 'lilac' },
   { path: '/luyen-thi#practice', title: 'Luyện thi', description: 'Ôn từ vựng và ngữ pháp', icon: 'target', tone: 'sky' },
-  { path: '/luyen-thi#mock', title: 'Thi thử', description: 'Làm bài có giới hạn thời gian', icon: 'file', tone: 'lilac' },
-  { path: '/tu-da-hoc', title: 'Từ vựng đã học', description: 'Xem, ghi chú và cập nhật từ đã thuộc', icon: 'chart', tone: 'mint' },
+  { path: '/luyen-thi#mock', title: 'Thi thử', description: 'Làm bài có giới hạn thời gian', icon: 'file', tone: 'coral' },
+  { path: '/tu-da-hoc', title: 'Từ vựng đã học', description: 'Xem, ghi chú và cập nhật từ đã thuộc', icon: 'chart', tone: 'sand' },
 ];
 const levelTones = { 1: 'peach', 2: 'mint', 3: 'lilac' };
 const nav = [
@@ -28,10 +28,14 @@ const nav = [
   ['/tai-lieu', 'Tài liệu & dụng cụ'],
 ];
 const productPreviews = 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/';
+const resourceCategories = {
+  sach: { label: 'Sách và tài liệu', icon: 'book' },
+  'dung-cu': { label: 'Dụng cụ học tập', icon: 'cards' },
+};
 const studyProducts = [
   {
     title: 'Giáo trình New HSK 3.0',
-    category: 'Sách và tài liệu',
+    category: 'sach',
     tone: 'mint',
     description: 'Giáo trình luyện HSK 3.0 kèm file nghe MP3 và slide bài giảng theo giới thiệu của shop.',
     image: '08d8f66be33c4041a076405634539f6c',
@@ -39,7 +43,7 @@ const studyProducts = [
   },
   {
     title: 'Combo giáo trình và sổ tay HSK 3',
-    category: 'Sách và tài liệu',
+    category: 'sach',
     tone: 'sky',
     description: 'Bộ giáo trình và sổ tay HSK 3 thuộc bộ New HSK 3.0 của Zenbooks.',
     image: 'fa2a565a56de48adad8e1b7f2f9546ed',
@@ -47,8 +51,8 @@ const studyProducts = [
   },
   {
     title: 'Flashcard từ vựng HSK 1–3',
-    category: 'Dụng cụ học tập',
-    tone: 'lilac',
+    category: 'dung-cu',
+    tone: 'peach',
     description: 'Bộ thẻ từ HSK 3.0 của Tiếng Trung Leyi, có audio đi kèm theo giới thiệu của shop.',
     image: 'be6d0925b9aa4c9aa2893e6085543434',
     url: 'https://vt.tiktok.com/ZS95jYBHtVyaa-9FoMz/',
@@ -107,12 +111,11 @@ function go(path, replace = false) {
   if (replace) history.replaceState(null, '', path);
   else if (path !== location.pathname + location.search + location.hash) history.pushState(null, '', path);
   render();
-  if (location.hash === '#mock' || location.hash === '#practice') {
-    document.querySelector(location.hash)?.scrollIntoView({ block: 'start' });
-  } else {
-    window.scrollTo(0, 0);
-  }
-  main.focus({ preventScroll: true });
+  const target = ['#danh-muc', '#mock', '#practice'].includes(location.hash) ? document.querySelector(location.hash) : null;
+  if (target) target.scrollIntoView({ block: 'start' });
+  else window.scrollTo(0, 0);
+  const focusTarget = target?.querySelector('[aria-current="page"]') ?? main;
+  focusTarget.focus({ preventScroll: true });
 }
 
 function activeLevel() {
@@ -310,7 +313,7 @@ function homeView() {
       </div>
     </div>
     <div class="home-summary">
-      <article class="panel next-panel" data-tone="mint">
+      <article class="panel next-panel" data-tone="blush">
         <span class="tool-icon">${icon('book', 24)}</span><div><p class="overline">Bài học tiếp theo</p><h2>${next?.title ?? 'Ôn tập ' + level.name}</h2></div>
         ${button((next ? 'Vào bài học' : 'Luyện thi') + icon('arrow', 19), next ? unitNext(next) : '/luyen-thi', 'primary')}
       </article>
@@ -332,19 +335,27 @@ function pageHeading(title, subtitle, back) {
 }
 
 function resourcesView() {
+  const category = route.query.get('nhom');
+  const selected = Object.hasOwn(resourceCategories, category) ? category : '';
+  const products = selected ? studyProducts.filter(product => product.category === selected) : studyProducts;
+  const filters = [['', { label: 'Tất cả' }], ...Object.entries(resourceCategories)];
   return `<section class="shell resources-shell">
     ${pageHeading('Tài liệu, dụng cụ tham khảo', 'Giáo trình, sổ tay và thẻ từ để học và ôn tiếng Trung.')}
-    <div class="resource-disclosure">
+    <div class="resource-disclosure" data-tone="blush">
       <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và trải nghiệm kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh — hoàn toàn không tăng thêm chi phí của bạn.</p>
       <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm!</p>
     </div>
+    <nav id="danh-muc" class="choice-row resource-filters" aria-label="Phân loại tài liệu và dụng cụ">
+      ${filters.map(([id, { label, icon: symbol }]) => `<a class="choice pill-choice" href="/tai-lieu${id ? '?nhom=' + id : ''}#danh-muc"
+        ${selected === id ? 'aria-current="page"' : ''}>${symbol ? icon(symbol, 17) : ''}${label}</a>`).join('')}
+    </nav>
     <div class="resource-grid">
-      ${studyProducts.map(product => `
+      ${products.map(product => `
         <article class="panel resource-card" data-tone="${product.tone}">
           <img class="resource-photo" src="${productPreviews + product.image}~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg"
             alt="Ảnh sản phẩm ${escape(product.title)}" width="800" height="800" referrerpolicy="no-referrer" decoding="async">
           <div class="resource-copy">
-            ${tag(product.category)}
+            ${tag(resourceCategories[product.category].label)}
             <h2>${escape(product.title)}</h2>
             <p>${escape(product.description)}</p>
             <a class="button secondary" href="${product.url}" target="_blank" rel="sponsored noopener noreferrer"
@@ -812,7 +823,7 @@ function examView() {
         <p>${questionsFor('prep', level.id).length} câu tự biên soạn. Xem phản hồi sau mỗi câu.</p>
         ${completed('prep', level.id) ? tag('Đã hoàn thành', 'green') : ''}
         ${button('Bắt đầu luyện ' + icon('arrow', 19), '/luyen-thi/luyen-tap?cap=' + level.id)}</article>
-      <article id="mock" class="panel panel-pad exam-tile" data-tone="lilac"><span class="tool-icon">${icon('file', 28)}</span><h2>Thi thử ${level.name}</h2>
+      <article id="mock" class="panel panel-pad exam-tile" data-tone="coral"><span class="tool-icon">${icon('file', 28)}</span><h2>Thi thử ${level.name}</h2>
         <p>${questionsFor('mock', level.id).length} câu trong ${mockMinutes} phút. Đề mẫu do Little biên soạn.</p>
         ${tested ? tag('Điểm cao nhất ' + state.progress['mock:' + level.id] + '%', 'green') : ''}
         ${button('Vào phòng thi ' + icon('arrow', 19), '/luyen-thi/thi-thu?cap=' + level.id)}</article>
