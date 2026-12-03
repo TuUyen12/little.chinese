@@ -1,0 +1,4 @@
+{
+  "panda": { "label": "Gấu trúc", "voice": 58, "scale": 1 },
+  "rabbit": { "label": "Thỏ", "voice": 8, "scale": 0.96 }
+}

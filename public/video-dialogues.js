@@ -1,5 +1,28 @@
 export const dialogueVideos = [
   {
+    id: "chao-hoi-cong-vien",
+    level: "1",
+    title: "Chào hỏi và giới thiệu bản thân",
+    description: "Gặp nhau ở công viên, hỏi tên và giới thiệu bản thân.",
+    duration: 10.03,
+    videoSource: "gemini",
+    speakers: ["Gấu trúc","Thỏ","Gấu trúc","Thỏ","Gấu trúc"],
+    practice: {
+      prompt: "Chọn câu trả lời của Thỏ.",
+      question: 2,
+      options: [1,3,2],
+      answer: 3,
+      retry: "Thử chọn câu Thỏ dùng để giới thiệu tên của mình.",
+    },
+    captions: [
+      [2.44,3.279,"你好！","Nǐ hǎo!","Chào bạn!"],
+      [3.49,4.409,"你好！","Nǐ hǎo!","Chào bạn!"],
+      [4.47,5.99,"你叫什么名字？","Nǐ jiào shénme míngzi?","Bạn tên là gì?"],
+      [6.14,8.345,"我叫小明。你呢？","Wǒ jiào Xiǎomíng. Nǐ ne?","Mình tên là Tiểu Minh. Còn bạn?"],
+      [8.47,9.86,"我叫小雨。","Wǒ jiào Xiǎoyǔ.","Mình tên là Tiểu Vũ."],
+    ],
+  },
+  {
     id: "mua-trai-cay",
     level: "1",
     title: "Mua trái cây",

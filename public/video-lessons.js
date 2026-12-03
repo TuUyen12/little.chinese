@@ -60,6 +60,24 @@ function captionLines(cue, escape) {
     `<p class="video-caption-line" data-video-line="${key}" lang="${lang}"${key === 'han' ? ' data-lookup' : ''}>${escape(cue[index + 2])}</p>`).join('');
 }
 
+function practiceView(lesson, escape) {
+  const { prompt, question, options } = lesson.practice;
+  return `<section class="panel video-practice" aria-labelledby="video-practice-heading">
+    <h2 id="video-practice-heading">Luyện hội thoại</h2>
+    <p>${escape(prompt)}</p>
+    <div class="video-practice-prompt">
+      <p lang="zh-Hans" data-lookup>${escape(lesson.captions[question][2])}</p>
+      <button type="button" class="button secondary" data-video-replay="${question}">${icon('volume', 18)} Nghe câu hỏi</button>
+    </div>
+    <div class="video-practice-options" role="group" aria-label="Các câu trả lời">
+      ${options.map(index => `<button type="button" class="choice" data-video-answer="${index}" aria-pressed="false">
+        <span lang="zh-Hans">${escape(lesson.captions[index][2])}</span><small>${escape(lesson.captions[index][3])}</small>
+      </button>`).join('')}
+    </div>
+    <p class="video-practice-feedback" data-video-feedback role="status"></p>
+  </section>`;
+}
+
 export function videoCatalog({ level, pageHeading, escape }) {
   const selected = levels.find(item => item.id === level);
   return `<section class="shell">
@@ -85,8 +103,10 @@ export function videoCatalog({ level, pageHeading, escape }) {
 }
 
 export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
-  const credits = lesson.recording
-    ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng hoạt hình 2D, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
+  const credits = lesson.videoSource === 'gemini'
+    ? `Cảnh hoạt hình do Gemini tạo từ khung hình tham chiếu và được người dùng chỉnh sửa. Little lồng giọng Quan thoại bằng Kokoro và căn giờ phụ đề.
+        <a href="https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html" target="_blank" rel="noopener noreferrer">Mô hình Kokoro v1.1</a>.`
+    : lesson.recording ? `Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng hoạt hình 2D, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
         <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.`
     : `Little biên soạn lời thoại, phụ đề và dựng hoạt hình 2D theo từng lượt nói. Giọng Quan thoại được tổng hợp bằng mô hình Icefall AISHELL-3.
         <a href="https://huggingface.co/csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06" target="_blank" rel="noopener noreferrer">Mô hình và giấy phép Apache 2.0</a>.`;
@@ -115,13 +135,19 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
           <button type="button" class="icon-button" data-video-fullscreen aria-label="Toàn màn hình" hidden>${icon('fullscreen', 20)}</button>
         </div>
         <p class="video-playback-error" role="status"></p>
+        ${lesson.practice ? `<label class="video-speed">Tốc độ
+          <select data-video-rate>
+            ${[0.5,0.75,1,1.25,1.5,1.75,2].map(rate => `<option value="${rate}"${rate === 1 ? ' selected' : ''}>${String(rate).replace('.', ',')}×</option>`).join('')}
+          </select>
+        </label>` : ''}
       </div>
       <section class="panel video-transcript" aria-label="Toàn bộ phụ đề">
         <h2>Toàn bộ phụ đề</h2>
         <div class="video-cues">
           ${lesson.captions.map((cue, index) => `<div class="video-cue">
             <button type="button" class="video-time" data-video-seek="${index}" aria-label="Chuyển đến ${timeLabel(cue[0])}">${timeLabel(cue[0])}</button>
-            <div class="video-cue-text">${captionLines(cue, escape)}</div>
+            <div class="video-cue-text">${lesson.speakers ? `<small class="video-speaker">${escape(lesson.speakers[index])}</small>` : ''}${captionLines(cue, escape)}</div>
+            ${lesson.practice ? `<button type="button" class="icon-button video-replay" data-video-replay="${index}" aria-label="Nghe lại câu ${index + 1}">${icon('volume', 19)}</button>` : ''}
           </div>`).join('')}
         </div>
       </section>
@@ -131,6 +157,7 @@ export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
       ${languageOptions.map(([key, , label]) => `<label><input type="checkbox" value="${key}" checked> ${label}</label>`).join('')}
     </fieldset>
     <p class="muted video-hint">Bôi đen chữ Hán trong phụ đề để tra nghĩa và lưu từ.</p>
+    ${lesson.practice ? practiceView(lesson, escape) : ''}
     <details class="video-credits"><summary>Nguồn và giấy phép</summary>
       <p>${credits}</p>
     </details>
@@ -221,9 +248,74 @@ function mountVideoControls(player, video, lessonDuration) {
   };
 }
 
+function mountVideoPractice(section, video, lesson) {
+  const speed = section.querySelector('[data-video-rate]');
+  const feedback = section.querySelector('[data-video-feedback]');
+  const answers = [...section.querySelectorAll('[data-video-answer]')];
+  const status = section.querySelector('.video-playback-error');
+  let replay;
+  let timer;
+
+  function keepInReplay() {
+    clearTimeout(timer);
+    if (!replay || video.paused || video.seeking || video.readyState < 3) return;
+    const remaining = replay.end - video.currentTime;
+    if (remaining <= .024) {
+      const end = replay.end;
+      replay = undefined;
+      video.pause();
+      video.currentTime = end - .025;
+      return;
+    }
+    timer = setTimeout(keepInReplay, Math.min(115, remaining / video.playbackRate * 1000));
+  }
+
+  function hearLine(index) {
+    const [start,end] = lesson.captions[index];
+    replay = {start,end};
+    status.textContent = '';
+    video.currentTime = start;
+    video.play()?.catch(error => {
+      if (error.name === 'AbortError') return;
+      replay = undefined;
+      status.textContent = 'Không phát được câu này. Bạn thử tải lại trang.';
+    });
+  }
+
+  section.addEventListener('click', event => {
+    const replayButton = event.target.closest('[data-video-replay]');
+    if (replayButton) hearLine(Number(replayButton.dataset.videoReplay));
+    if (event.target.closest('[data-video-seek]')) replay = undefined;
+    const answer = event.target.closest('[data-video-answer]');
+    if (!answer) return;
+    const selection = Number(answer.dataset.videoAnswer);
+    const correct = selection === lesson.practice.answer;
+    answers.forEach(button => {
+      button.setAttribute('aria-pressed', String(button === answer));
+      button.removeAttribute('data-feedback');
+    });
+    answer.dataset.feedback = correct ? 'correct' : 'retry';
+    feedback.textContent = correct
+      ? 'Đúng rồi! ' + lesson.captions[selection][4]
+      : lesson.practice.retry;
+    if (correct) hearLine(selection);
+  });
+  speed.addEventListener('change', () => { video.playbackRate = Number(speed.value); });
+  video.addEventListener('ratechange', () => { speed.value = String(video.playbackRate); });
+  video.addEventListener('seeking', () => {
+    if (replay && (video.currentTime < replay.start - .025 || video.currentTime > replay.end + .025)) replay = undefined;
+  });
+  for (const event of ['playing','timeupdate','seeked','ratechange','pause']) video.addEventListener(event, keepInReplay);
+  return () => {
+    replay = undefined;
+    clearTimeout(timer);
+  };
+}
+
 export function mountVideoLesson(section, lesson, escape) {
   const video = section.querySelector('video');
   const resetControls = mountVideoControls(section.querySelector('.video-player'), video, lesson.duration);
+  const resetPractice = lesson.practice && mountVideoPractice(section, video, lesson);
   const overlay = section.querySelector('.video-overlay');
   const transcript = section.querySelector('.video-transcript');
   const list = section.querySelector('.video-cues');
@@ -301,6 +393,7 @@ export function mountVideoLesson(section, lesson, escape) {
   video.addEventListener('webkitendfullscreen', syncFullscreenTrack);
   updateCue();
   return () => {
+    if (resetPractice) resetPractice();
     resetControls();
     document.removeEventListener('fullscreenchange', syncFullscreenTrack);
     video.pause();

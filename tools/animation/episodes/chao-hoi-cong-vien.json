@@ -1,0 +1,32 @@
+{
+  "id": "chao-hoi-cong-vien",
+  "level": "1",
+  "title": "Chào hỏi và giới thiệu bản thân",
+  "description": "Gặp nhau ở công viên, hỏi tên và giới thiệu bản thân.",
+  "scene": "park",
+  "opening": 2.85,
+  "closing": 2.65,
+  "referenceTiming": {
+    "source": "gemini",
+    "voiceStarts": [2.52, 3.57, 4.55, 6.22, 8.55],
+    "coverAt": 3.15
+  },
+  "staging": [
+    { "actor": "panda", "entry": 111, "stand": 324, "seat": 409, "arrival": 2.55, "gait": "walk" },
+    { "actor": "rabbit", "entry": 850, "stand": 650, "seat": 554, "arrival": 2.4, "gait": "run" }
+  ],
+  "turns": [
+    { "actor": "panda", "han": "你好！", "pinyin": "Nǐ hǎo!", "vi": "Chào bạn!", "gesture": "wave", "expression": "happy" },
+    { "actor": "rabbit", "han": "你好！", "pinyin": "Nǐ hǎo!", "vi": "Chào bạn!", "gesture": "wave", "expression": "happy" },
+    { "actor": "panda", "han": "你叫什么名字？", "pinyin": "Nǐ jiào shénme míngzi?", "vi": "Bạn tên là gì?", "gesture": "ask", "expression": "curious" },
+    { "actor": "rabbit", "han": "我叫小明。你呢？", "pinyin": "Wǒ jiào Xiǎomíng. Nǐ ne?", "vi": "Mình tên là Tiểu Minh. Còn bạn?", "gesture": "introduce", "expression": "happy" },
+    { "actor": "panda", "han": "我叫小雨。", "pinyin": "Wǒ jiào Xiǎoyǔ.", "vi": "Mình tên là Tiểu Vũ.", "gesture": "introduce", "expression": "happy" }
+  ],
+  "practice": {
+    "prompt": "Chọn câu trả lời của Thỏ.",
+    "question": 2,
+    "options": [1, 3, 2],
+    "answer": 3,
+    "retry": "Thử chọn câu Thỏ dùng để giới thiệu tên của mình."
+  }
+}

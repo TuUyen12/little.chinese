@@ -514,6 +514,23 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 .video-cue:last-child { border-bottom: 0; }
 .video-cue[aria-current] { background: #fff2e3; }
 .video-cue-text { display: grid; gap: 2px; font-size: .88rem; padding-block: 2px; }
+.video-cue:has(.video-replay) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.video-cue .video-replay { align-self: center; width: 42px; height: 42px; color: #793507; background: #fff6ec; }
+.video-cue .video-replay:hover { background: #fbe7d1; }
+.video-speaker { font-weight: 700; color: #834416; }
+.video-speed { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 10px; color: var(--muted); font-size: .86rem; white-space: nowrap; }
+.video-speed select { width: auto; min-width: 78px; min-height: 42px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; color: var(--ink); background: #fffaf4; }
+.video-practice { max-width: 980px; margin-top: 22px; padding: clamp(16px,3vw,24px); background: #fff9f1; }
+.video-practice h2 { margin-bottom: 7px; font-size: 1.35rem; }
+.video-practice-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0; }
+.video-practice-prompt [lang="zh-Hans"] { color: #704327; font-size: 1.32rem; font-weight: 700; user-select: text; }
+.video-practice-prompt .button { min-height: 42px; padding: 6px 11px; }
+.video-practice-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 8px; }
+.video-practice-options .choice { display: grid; gap: 3px; justify-items: start; padding: 10px 12px; text-align: left; }
+.video-practice-options [lang="zh-Hans"] { font-size: 1.18rem; }
+.video-practice-options small { color: var(--muted); line-height: 1.32; }
+.video-practice-options [data-feedback="correct"] { border-color: #77a28b; background: #e2f2e8; }
+.video-practice-feedback:not(:empty) { margin-top: 10px; color: #68412b; font-size: .88rem; font-weight: 680; }
 .video-time { border: 1px solid #e9d5c1; border-radius: 8px; background: #fffaf5; color: #79380d; padding: 5px 6px; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .video-time:hover { border-color: var(--action); }
 .video-languages { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 16px; margin-top: 20px; }
