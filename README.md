@@ -17,7 +17,7 @@ Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, ng�
 
 ## Triển khai công khai
 
-Tạo cơ sở dữ liệu libSQL trên Turso. Tạo một token đọc và ghi dành riêng cho cơ sở dữ liệu này. Tạo Web Service Node.js trên Render từ repo GitHub hoặc dùng Blueprint `render.yaml`. Cấu hình chọn gói Free, máy chủ Singapore, `npm ci --omit=dev` để cài và `npm start` để chạy.
+Tạo cơ sở dữ liệu libSQL trên Turso. Tạo một token đọc và ghi dành riêng cho cơ sở dữ liệu này. Tạo Web Service Node.js trên Render từ repo GitHub hoặc dùng Blueprint `render.yaml`. Cấu hình chọn gói Free, máy chủ Singapore, `npm ci --omit=dev && node speech-recognition.js` để cài thư viện và tải mô hình nhận dạng, `npm start` để chạy.
 
 Trong phần Environment của Render, đặt hai biến `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN`. Ứng dụng tạo các bảng khi khởi động và dùng URL HTTPS của Render để bảo vệ cookie đăng nhập. Với tên miền riêng, đặt `PUBLIC_ORIGIN` bằng địa chỉ HTTPS người học sẽ truy cập. `/health` là đường dẫn kiểm tra máy chủ khởi động thành công.
 
@@ -70,7 +70,8 @@ Thêm một dòng chứa chữ Hán, pinyin, từ loại, nghĩa và mã nguồn
 
 ## Nội dung và tài nguyên
 
-- Phát âm dùng giọng tiếng Trung trên trình duyệt hoặc thiết bị. Phần thu âm cần quyền dùng micrô và bản thu được phát lại ngay trong trang.
+- Câu mẫu Luyện nói dùng giọng nữ Quan thoại `zf_001` của Kokoro v1.1-zh. Trang có chế độ nghe chậm và phát lại bản thu. Khi người học cấp quyền micrô và thu âm, máy chủ nhận dạng câu bằng Zipformer rồi chấm mức độ khớp theo chữ Hán. Máy chủ chỉ xử lý âm thanh cho lượt chấm. [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) · [Mô hình Zipformer](https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16)
+- Máy chủ tải mô hình nhận dạng vào `.little-data/speech-model` theo mặc định. Có thể đặt `LITTLE_SPEECH_MODEL_DIR` để dùng thư mục khác. Tạo lại gói âm thanh sau khi sửa kho câu bằng `node scripts/build-speaking-audio.mjs <thư-mục-mô-hình-Kokoro> [đường-dẫn-FFmpeg]`.
 - Biểu tượng điều hướng và thẻ giới thiệu tính năng lấy từ ảnh tham khảo do người dùng cung cấp. Ảnh gấu trúc đọc sách ở trang đầu được tạo bằng công cụ ImageGen và lưu tại `public/assets/reading-panda.webp`.
 - Minh họa từ vựng trong thẻ học là ảnh AI tạo riêng cho Little. Nét tròn và chất liệu màu nước tham khảo tranh giáo dục Nhật Bản. [Minh họa tham khảo của Irasutoya](https://www.irasutoya.com/2020/06/blog-post_136.html)
 - Dữ liệu thứ tự nét cho 714 chữ lấy từ Make Me a Hanzi qua Hanzi Writer Data, theo Arphic Public License. Tệp `data/writing-strokes.json` bổ sung 59 mẫu nét từ Hanzi Writer Data 2.0.1 và trích pinyin từ từ điển Make Me a Hanzi. Giấy phép của dữ liệu và thư viện có trong `public/strokes` và `public/assets`. [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data) · [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)

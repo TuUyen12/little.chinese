@@ -1,14 +1,15 @@
 import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { readFile } from 'node:fs/promises';
+import { open, readFile } from 'node:fs/promises';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase, inWriteTransaction } from './database.js';
 import { dictionaryEntries, seedDictionary } from './dictionary.js';
 import { writingCatalog, writingStrokes, writingWords } from './writing-data.js';
 import { buildLearnedWorkbook } from './vocabulary-xlsx.js';
-import { levels, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
+import { gradeSpeech, maxSpeechSeconds, prepareRecognizer, recognizeMandarin, speechSampleRate } from './speech-recognition.js';
+import { levels, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, sentenceBank, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
 
 const scryptAsync = promisify(scrypt);
 const root = fileURLToPath(new URL('./public/', import.meta.url));
@@ -206,7 +207,64 @@ async function finishExam(user, id) {
   return { ...result, state: await state(user) };
 }
 
-async function api(request, response, path) {
+function speakingPrompt(params) {
+  const level = params.get('level');
+  const index = params.get('index');
+  const sample = hasLevel(level) && /^\d{1,3}$/.test(index ?? '') && sentenceBank(level)[Number(index)];
+  if (!sample) reject(404, 'Không tìm thấy câu mẫu luyện nói.');
+  return sample;
+}
+
+let sampleIndex;
+async function speakingSample(request, response, params) {
+  const { text } = speakingPrompt(params);
+  sampleIndex ??= JSON.parse(await readFile(new URL('./data/speaking/index.json', import.meta.url), 'utf8'));
+  const entry = sampleIndex[secretHash(text)];
+  if (!entry) reject(404, 'Câu này chưa có giọng mẫu.');
+  const [offset, length] = entry;
+  const file = await open(new URL('./data/speaking/audio.bin', import.meta.url), 'r');
+  try {
+    const clip = Buffer.alloc(length);
+    if ((await file.read(clip, 0, length, offset)).bytesRead !== length) throw new Error('Incomplete sample audio');
+    return sendMedia(request, response, clip, 'audio/mpeg');
+  } finally {
+    await file.close();
+  }
+}
+
+let gradingSpeech = false;
+async function checkSpeaking(request, response, params) {
+  const { text } = speakingPrompt(params);
+  if (request.headers['content-type'] !== 'application/octet-stream') reject(415, 'Định dạng bản thu không hợp lệ.');
+  const maxLength = (maxSpeechSeconds + 1) * speechSampleRate * 2;
+  if (Number(request.headers['content-length']) > maxLength) reject(413, 'Bản thu quá dài. Hãy thử lại.');
+  let length = 0;
+  const chunks = [];
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    length += chunk.length;
+    if (length > maxLength) {
+      request.resume();
+      reject(413, 'Bản thu quá dài. Hãy thử lại.');
+    }
+    chunks.push(chunk);
+  }
+  if (length % 2 || length < speechSampleRate / 3) reject(400, 'Bản thu quá ngắn hoặc không hợp lệ. Hãy thử lại.');
+  if (gradingSpeech) reject(429, 'Đang chấm một bản thu khác. Hãy chờ vài giây rồi thử chấm lại.');
+  gradingSpeech = true;
+  let result;
+  try {
+    result = gradeSpeech(text, await recognizeMandarin(Buffer.concat(chunks, length)));
+  } catch (error) {
+    console.error('Mandarin recognition unavailable:', error);
+    reject(503, 'Chưa thể nhận dạng lúc này. Hãy thử chấm lại sau ít giây.');
+  } finally {
+    gradingSpeech = false;
+  }
+  if (!result) reject(422, 'Chưa nhận ra lời nói. Hãy kiểm tra micrô và thử đọc lại gần mic hơn.');
+  return send(response, 200, result);
+}
+
+async function api(request, response, path, params) {
   const method = request.method;
   const token = request.headers.cookie?.match(/(?:^|;\s*)little_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   const user = await userFor(token);
@@ -232,6 +290,10 @@ async function api(request, response, path) {
     return send(response, 200, await state(null), { 'Set-Cookie': cookie('', 0) });
   }
   if (!user) reject(401, 'Hãy đăng nhập để lưu tiến độ.');
+  if (path === '/api/speaking/check') {
+    if (!user.plan) reject(409, 'Hãy thiết lập mục tiêu học tập trước.');
+    return checkSpeaking(request, response, params);
+  }
   const fields = await body(request);
   if (path === '/api/plan') {
     const { level, goal, days, targetDate, minutes, restart } = fields;
@@ -413,7 +475,7 @@ function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
     '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js',
-    '/writing.js', '/exam-practice.js', '/exercise-sentences.js', '/exercise-hsk2-extra.js', '/exercise-hsk3-extra.js', '/grammar-lessons.js'].includes(path)) {
+    '/writing.js', '/speaking.js', '/exam-practice.js', '/exercise-sentences.js', '/exercise-hsk2-extra.js', '/exercise-hsk3-extra.js', '/grammar-lessons.js'].includes(path)) {
     return join(root, path.slice(1));
   }
   if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt|mp4)$/.test(path)) return join(root, path.slice(1));
@@ -425,9 +487,9 @@ function staticFile(path) {
   return null;
 }
 
-function sendVideo(request, response, content) {
+function sendMedia(request, response, content, type) {
   const size = content.length;
-  const headers = { 'Content-Type': 'video/mp4', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+  const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
   const range = request.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
   if (!range || (!range[1] && !range[2])) {
     response.writeHead(200, { ...headers, 'Content-Length': size });
@@ -469,7 +531,10 @@ const server = createServer(async (request, response) => {
       if (!term || Array.from(term).length > 45 || !/\p{Script=Han}/u.test(term)) reject(400, 'Chọn một từ tiếng Trung để tra.');
       return send(response, 200, await dictionaryEntries(sql, term), { 'Cache-Control': 'public, max-age=120' });
     }
-    if (path.startsWith('/api/')) return await api(request, response, path);
+    if (path === '/api/speaking/sample' && ['GET', 'HEAD'].includes(request.method)) {
+      return await speakingSample(request, response, url.searchParams);
+    }
+    if (path.startsWith('/api/')) return await api(request, response, path, url.searchParams);
     if (!['GET', 'HEAD'].includes(request.method)) reject(405, 'Phương thức không hợp lệ.');
     if (path === '/favicon.ico') { response.writeHead(204); return response.end(); }
     const filename = staticFile(path);
@@ -479,7 +544,7 @@ const server = createServer(async (request, response) => {
       throw error;
     });
     const type = mimeTypes[extname(filename).toLowerCase()];
-    if (type === 'video/mp4') return sendVideo(request, response, content);
+    if (type === 'video/mp4') return sendMedia(request, response, content, type);
     response.writeHead(200, { 'Content-Type': type + (type.startsWith('text/') || type === 'application/json' ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache', 'Content-Length': content.length });
     response.end(request.method === 'HEAD' ? undefined : content);
   } catch (error) {
@@ -490,4 +555,10 @@ const server = createServer(async (request, response) => {
 
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || (publicOrigin ? '0.0.0.0' : '127.0.0.1');
-server.listen(port, host, () => console.log('Little đang chạy tại ' + (publicOrigin ?? 'http://' + host + ':' + server.address().port)));
+server.listen(port, host, () => {
+  console.log('Little đang chạy tại ' + (publicOrigin ?? 'http://' + host + ':' + server.address().port));
+  if (process.env.RENDER === 'true') prepareRecognizer().then(
+    () => console.log('Mandarin recognition ready'),
+    error => console.error('Could not warm Mandarin recognition:', error),
+  );
+});

@@ -4,7 +4,7 @@ services:
     runtime: node
     region: singapore
     plan: free
-    buildCommand: npm ci --omit=dev
+    buildCommand: npm ci --omit=dev && node speech-recognition.js
     startCommand: npm start
     healthCheckPath: /health
     envVars:

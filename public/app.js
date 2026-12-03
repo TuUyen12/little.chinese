@@ -7,6 +7,7 @@ import { sheetView, mountSheet, mountLookup, mountCardStrokes } from './learned.
 import { exerciseCards, exerciseMode, exerciseQuestionCount, mountExercises } from './exercises.js';
 import { mountQuickTest } from './quick-test.js';
 import { mountWriting } from './writing.js';
+import { mountSpeaking } from './speaking.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
 import { illustrationFor } from './word-illustrations.js';
 import { videoCatalog, videoLesson, videoLessonView, mountVideoLesson } from './video-lessons.js';
@@ -973,122 +974,9 @@ function writingView() {
 
 function speakingView() {
   const level = selectedPracticeLevel();
-  return `<section class="shell lesson-shell">${pageHeading('Luyện nói', 'Nghe mẫu, đọc theo và thu âm để nghe lại giọng của bạn.', crumb('/luyen-tap', 'Luyện tập'))}
+  return `<section class="shell lesson-shell">${pageHeading('Luyện nói', 'Nghe giọng Quan thoại, đọc theo và nhận điểm khớp với câu mẫu.', crumb('/luyen-tap', 'Luyện tập'))}
     ${levelTabs('/luyen-noi', level.id, levels)}<div id="speaking"></div>
   </section>`;
-}
-
-function mountSpeaking(level) {
-  const container = document.querySelector('#speaking');
-  const bank = sentenceBank(level);
-  const roundSize = 8;
-  const groups = Array.from({ length: Math.ceil(bank.length / roundSize) }, (_, number) =>
-    bank.slice(number * roundSize, (number + 1) * roundSize));
-  let group = 0, prompts = groups[0], index = 0, recorder, stream, url, revision = 0;
-  function release() {
-    revision++;
-    if (recorder?.state === 'recording') recorder.stop();
-    stream?.getTracks().forEach(track => track.stop());
-    if (url) URL.revokeObjectURL(url);
-    recorder = stream = url = undefined;
-  }
-  function draw() {
-    const sample = prompts[index];
-    const listen = sound(sample.text, 'Nghe câu mẫu');
-    container.innerHTML = `<div class="library-controls"><label><span class="visually-hidden">Chọn nhóm câu</span>
-      <select data-speech-group>${groups.map((rows, number) =>
-        `<option value="${number}" ${number === group ? 'selected' : ''}>Câu ${number * roundSize + 1}–${number * roundSize + rows.length}</option>`).join('')}</select>
-      </label><p class="muted">${bank.length} câu mẫu HSK ${level}</p></div>
-      <article class="panel panel-pad speaking-card">
-      <span class="muted">Câu ${index + 1}/${prompts.length} trong nhóm</span><h2 lang="zh-Hans">${escape(sample.text)}</h2><p>${escape(sample.vietnamese)}</p>
-      <div class="speaking-controls">${listen}<button type="button" data-speech="record" class="button secondary">${icon('mic', 20)} Thu âm</button><audio controls hidden></audio></div>
-      <p role="status" id="record-status" class="muted"></p></article>
-      <div class="lesson-footer"><button type="button" data-speech="prev" class="button secondary" ${index === 0 ? 'disabled' : ''}>Câu trước</button>
-      <button type="button" data-speech="next" class="button primary">${index + 1 === prompts.length ? 'Lưu hoạt động' : 'Câu tiếp theo'} ${icon('arrow', 18)}</button></div>`;
-  }
-  container.addEventListener('change', event => {
-    if (!event.target.matches('[data-speech-group]')) return;
-    release();
-    group = Number(event.target.value);
-    prompts = groups[group];
-    index = 0;
-    draw();
-    container.querySelector('[data-speech-group]').focus();
-  });
-  container.addEventListener('click', async event => {
-    const control = event.target.closest('[data-speech]');
-    if (!control) return;
-    const action = control.dataset.speech;
-    if (action === 'record') {
-      const status = container.querySelector('#record-status');
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-        status.textContent = 'Trình duyệt này chưa hỗ trợ thu âm. Bạn vẫn có thể đọc theo mẫu.';
-        return;
-      }
-      if (recorder?.state === 'recording') {
-        recorder.stop();
-        return;
-      }
-      release();
-      const token = revision;
-      control.disabled = true;
-      try {
-        const microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (token !== revision || !container.isConnected) {
-          microphone.getTracks().forEach(track => track.stop());
-          return;
-        }
-        stream = microphone;
-        recorder = new MediaRecorder(stream);
-        const chunks = [];
-        recorder.addEventListener('dataavailable', data => chunks.push(data.data));
-        recorder.addEventListener('stop', () => {
-          if (token !== revision) return;
-          stream.getTracks().forEach(track => track.stop());
-          const audio = container.querySelector('audio');
-          url = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
-          audio.src = url;
-          audio.hidden = false;
-          control.textContent = 'Thu lại';
-          status.textContent = 'Phát bản thu để nghe lại.';
-        });
-        recorder.start();
-        status.textContent = 'Đang thu âm…';
-        control.textContent = 'Dừng thu âm';
-        container.querySelector('audio').hidden = true;
-      } catch {
-        release();
-        status.textContent = 'Chưa mở được micrô. Kiểm tra quyền hoặc tự đọc theo mẫu.';
-      } finally {
-        control.disabled = false;
-      }
-      return;
-    }
-    if (action === 'next' && index === prompts.length - 1) {
-      control.disabled = true;
-      try {
-        state = await api('progress', { kind: 'speaking', id: level });
-        if (!container.isConnected) return;
-        release();
-        container.innerHTML = `<section class="panel result-card"><span class="result-icon">${icon('check', 28)}</span><h2>Đã lưu hoạt động luyện nói</h2>
-          <p class="muted">Bạn đã đi qua ${prompts.length} câu mẫu.</p>
-          <div class="result-actions">${button('Về trang luyện tập', '/luyen-tap', 'secondary')}
-          ${group + 1 < groups.length ? '<button type="button" data-speech="more" class="button primary">Nhóm câu tiếp theo</button>' : ''}</div></section>`;
-      } catch (error) { showToast(error.message); control.disabled = false; }
-      return;
-    }
-    if (action === 'more') {
-      prompts = groups[++group];
-      index = 0;
-      draw();
-      return;
-    }
-    release();
-    index += action === 'next' ? 1 : -1;
-    draw();
-  });
-  draw();
-  return release;
 }
 
 function updatePreview(form) {
@@ -1195,7 +1083,15 @@ function render() {
       });
       break;
     }
-    case '/luyen-noi': view = speakingView(); mount = () => mountSpeaking(selectedPracticeLevel().id); break;
+    case '/luyen-noi': {
+      const level = selectedPracticeLevel().id;
+      view = speakingView();
+      mount = () => mountSpeaking(document.querySelector('#speaking'), {
+        level, escape, button, showToast,
+        saveProgress: async () => { state = await api('progress', { kind: 'speaking', id: level }); },
+      });
+      break;
+    }
     case '/luyen-thi':
       if (!id) view = examView();
       else if (id === 'thi-thu' || id === 'luyen-tap') {
