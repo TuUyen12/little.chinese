@@ -435,6 +435,73 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
 .resource-copy h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; font-size: clamp(1.1rem, 2vw, 1.38rem); line-height: 1.27; }
 .resource-copy h2 svg { color: var(--pastel-ink); }
 .resource-copy p { color: var(--muted); font-size: .9rem; }
+.video-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); max-width: 1100px; }
+.video-card { min-width: 0; overflow: hidden; }
+.video-card:hover { border-color: var(--pastel-ink); }
+.video-card:hover h2 { text-decoration: underline; text-underline-offset: .13em; }
+.video-card-art { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; }
+.video-card-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.video-card-art span { position: absolute; top: 68%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--action); }
+.video-card-art .play { margin-left: 3px; border-top-width: 8px; border-bottom-width: 8px; border-left-width: 13px; }
+.video-card-copy { padding: clamp(14px, 2.2vw, 23px); }
+.video-card-copy h2 { margin-bottom: 5px; font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.video-card-copy p { color: var(--muted); }
+.video-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: clamp(12px, 2vw, 22px); }
+.video-lesson[data-video-mode="overlay"] .video-layout { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
+.video-media { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--ink); }
+.video-media video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+.video-overlay {
+  position: absolute;
+  inset-inline: 7%;
+  bottom: clamp(68px, 15%, 82px);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #241b17ed;
+  color: #fffaf2;
+  text-align: center;
+  pointer-events: none;
+}
+.video-overlay[hidden], .video-transcript[hidden] { display: none; }
+.video-caption-line { line-height: 1.36; overflow-wrap: anywhere; }
+.video-caption-line[data-video-line="han"] { font-size: clamp(1.1rem, 2vw, 1.55rem); font-weight: 720; user-select: text; -webkit-user-select: text; }
+.video-overlay .video-caption-line[data-video-line="han"] { pointer-events: auto; }
+.video-caption-line[data-video-line="pinyin"] { color: #834416; }
+.video-overlay .video-caption-line[data-video-line="pinyin"] { color: #ffdabb; }
+.video-overlay .video-caption-line:not([lang="zh-Hans"]) { font-size: clamp(.79rem, 1.65vw, 1.05rem); }
+.video-transcript { min-width: 0; overflow: hidden; }
+.video-transcript h2 { padding: 14px 15px; font-size: 1.17rem; background: #fff2e4; border-bottom: 1px solid var(--border); }
+.video-cues { max-height: min(51vh, 410px); overflow-y: auto; }
+.video-cue { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; padding: 10px; border-bottom: 1px solid var(--border); }
+.video-cue:last-child { border-bottom: 0; }
+.video-cue[aria-current] { background: #fff2e3; }
+.video-cue-text { display: grid; gap: 2px; font-size: .88rem; padding-block: 2px; }
+.video-time { border: 1px solid #e9d5c1; border-radius: 8px; background: #fffaf5; color: #79380d; padding: 5px 6px; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.video-time:hover { border-color: var(--action); }
+.video-languages { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 16px; margin-top: 20px; }
+.video-languages legend { margin-bottom: 3px; }
+.video-languages label { display: flex; align-items: center; gap: 5px; padding-block: 5px; }
+.video-languages input { accent-color: var(--action); }
+.video-lesson[data-hide-han] [data-video-line="han"],
+.video-lesson[data-hide-pinyin] [data-video-line="pinyin"],
+.video-lesson[data-hide-translation] [data-video-line="translation"] { display: none; }
+.video-hint, .video-credits { margin-top: 10px; font-size: .88rem; }
+.video-credits { color: var(--muted); }
+.video-credits summary { cursor: pointer; font-weight: 690; }
+.video-credits p { margin-top: 5px; }
+.video-credits a { color: #843f14; text-decoration: underline; }
+@media (max-width: 760px) {
+  .video-layout { grid-template-columns: minmax(0, 1fr); }
+  .video-cues { max-height: 310px; }
+  .video-media { border-radius: 15px; }
+}
+@media (max-width: 535px) {
+  .video-catalog { grid-template-columns: minmax(0, 1fr); }
+  .video-overlay { inset-inline: 3%; padding-block: 4px; }
+  .video-overlay .video-caption-line { line-height: 1.28; }
+}
 @media (max-width: 760px) { .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px), (max-height: 540px) and (pointer: coarse) {
   .shell.resources-shell {

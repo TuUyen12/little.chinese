@@ -58,7 +58,7 @@ const cookie = (value, age) => `little_session=${value}; Path=/; HttpOnly; SameS
 const strokeChars = new Set(Object.values(writingSets).flat());
 const lessonIds = new Set(lessons.map(item => item.id));
 const hasLevel = id => levels.some(item => item.id === id);
-const mimeTypes = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const mimeTypes = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.mp4': 'video/mp4' };
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -378,16 +378,35 @@ async function api(request, response, path) {
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
-    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json'].includes(path)) {
+    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js'].includes(path)) {
     return join(root, path.slice(1));
   }
-  if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt)$/.test(path)) return join(root, path.slice(1));
+  if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt|mp4)$/.test(path)) return join(root, path.slice(1));
   if (path === '/strokes/ARPHICPL.TXT') return join(root, path.slice(1));
   if (path === '/strokes/hsk1.json' || path === '/strokes/sample.json') return join(root, path.slice(1));
   const char = /^\/strokes\/(.)\.json$/u.exec(path)?.[1];
   if (strokeChars.has(char)) return join(root, 'strokes', char + '.json');
   if (!extname(path) && !path.startsWith('/assets/') && !path.startsWith('/strokes/')) return join(root, 'index.html');
   return null;
+}
+
+function sendVideo(request, response, content) {
+  const size = content.length;
+  const headers = { 'Content-Type': 'video/mp4', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+  const range = request.method === 'GET' && /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
+  if (!range || (!range[1] && !range[2])) {
+    response.writeHead(200, { ...headers, 'Content-Length': size });
+    return response.end(request.method === 'HEAD' ? undefined : content);
+  }
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  if (start >= size || start > end) {
+    response.writeHead(416, { ...headers, 'Content-Range': 'bytes */' + size });
+    return response.end();
+  }
+  const bytes = content.subarray(start, end + 1);
+  response.writeHead(206, { ...headers, 'Content-Length': bytes.length, 'Content-Range': 'bytes ' + start + '-' + end + '/' + size });
+  return response.end(bytes);
 }
 
 const server = createServer(async (request, response) => {
@@ -417,6 +436,7 @@ const server = createServer(async (request, response) => {
       throw error;
     });
     const type = mimeTypes[extname(filename).toLowerCase()];
+    if (type === 'video/mp4') return sendVideo(request, response, content);
     response.writeHead(200, { 'Content-Type': type + (type.startsWith('text/') || type === 'application/json' ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache', 'Content-Length': content.length });
     response.end(request.method === 'HEAD' ? undefined : content);
   } catch (error) {

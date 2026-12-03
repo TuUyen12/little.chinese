@@ -1,0 +1,186 @@
+import { icon } from './icons.js';
+
+const route = '/hoc-qua-video';
+const languageOptions = [
+  ['han', 'zh-Hans', 'Tiếng Trung'],
+  ['pinyin', 'zh-Latn-pinyin', 'Pinyin'],
+  ['translation', 'vi', 'Tiếng Việt'],
+];
+const displayOptions = [
+  ['transcript', 'Phụ đề bên cạnh'],
+  ['overlay', 'Phụ đề trên video'],
+];
+const lessons = [
+  {
+    id: 'day-la-gi',
+    title: 'Đây là gì?',
+    description: 'Nghe cách hỏi và gọi tên sách, bút máy và từ điển.',
+    tone: 'peach',
+    recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-1.ogg',
+    captions: [
+      [0, 1.55, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
+      [1.55, 3.04, '这是书。', 'Zhè shì shū.', 'Đây là sách.'],
+      [3.04, 4.62, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
+      [4.62, 6.54, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
+      [6.54, 8.67, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
+      [8.67, 12.1, '不，那不是杂志。那是字典。', 'Bù, nà bú shì zázhì. Nà shì zìdiǎn.', 'Không, kia không phải tạp chí. Đó là từ điển.'],
+    ],
+  },
+  {
+    id: 'gioi-thieu-ban-be',
+    title: 'Giới thiệu bạn bè',
+    description: 'Nghe cách giới thiệu quốc tịch, nghề nghiệp và mối quan hệ.',
+    tone: 'mint',
+    recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-2.ogg',
+    captions: [
+      [0, 2.09, '王明是中国人。', 'Wáng Míng shì Zhōngguó rén.', 'Vương Minh là người Trung Quốc.'],
+      [2.09, 4.9, '王明是学生。', 'Wáng Míng shì xuéshēng.', 'Vương Minh là học sinh.'],
+      [4.9, 7.98, '史密斯是美国人。', 'Shǐmìsī shì Měiguó rén.', 'Smith là người Mỹ.'],
+      [7.98, 11.22, '史密斯是王明的朋友。', 'Shǐmìsī shì Wáng Míng de péngyou.', 'Smith là bạn của Vương Minh.'],
+      [11.22, 13.08, '史密斯是律师。', 'Shǐmìsī shì lǜshī.', 'Smith là luật sư.'],
+    ],
+  },
+];
+
+export const videoLesson = id => lessons.find(lesson => lesson.id === id);
+
+function timeLabel(seconds) {
+  const whole = Math.floor(seconds);
+  return String(Math.floor(whole / 60)).padStart(2, '0') + ':' + String(whole % 60).padStart(2, '0');
+}
+
+function captionLines(cue, escape) {
+  return languageOptions.map(([key, lang], index) =>
+    `<p class="video-caption-line" data-video-line="${key}" lang="${lang}"${key === 'han' ? ' data-lookup' : ''}>${escape(cue[index + 2])}</p>`).join('');
+}
+
+export function videoCatalog({ pageHeading, escape }) {
+  return `<section class="shell">
+    ${pageHeading('Học qua video', 'Luyện nghe tiếng Trung với phụ đề chữ Hán, pinyin và tiếng Việt.')}
+    <div class="video-catalog">
+      ${lessons.map(lesson => `<a class="panel video-card" data-tone="${lesson.tone}" href="${route}/${lesson.id}">
+        <div class="video-card-art"><img src="/assets/${lesson.id}.webp" alt="" width="960" height="540"><span aria-hidden="true"><i class="play"></i></span></div>
+        <div class="video-card-copy"><h2>${escape(lesson.title)}</h2><p>${escape(lesson.description)}</p></div>
+      </a>`).join('')}
+    </div>
+  </section>`;
+}
+
+export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
+  return `<section class="shell video-lesson" data-video-mode="transcript">
+    ${pageHeading(escape(lesson.title), escape(lesson.description), crumb(route, 'Học qua video'))}
+    <div class="level-tabs video-modes" role="group" aria-label="Vị trí phụ đề">
+      ${displayOptions.map(([mode, label], index) => `<button type="button" class="choice" data-video-display="${mode}" aria-pressed="${!index}">${label}</button>`).join('')}
+    </div>
+    <div class="video-layout">
+      <div class="video-media">
+        <video src="/assets/${lesson.id}.mp4" poster="/assets/${lesson.id}.webp"
+          controls playsinline preload="metadata" aria-label="Video ${escape(lesson.title)}"></video>
+        <div class="video-overlay" hidden></div>
+      </div>
+      <section class="panel video-transcript" aria-label="Toàn bộ phụ đề">
+        <h2>Toàn bộ phụ đề</h2>
+        <div class="video-cues">
+          ${lesson.captions.map((cue, index) => `<div class="video-cue">
+            <button type="button" class="video-time" data-video-seek="${index}" aria-label="Chuyển đến ${timeLabel(cue[0])}">${timeLabel(cue[0])}</button>
+            <div class="video-cue-text">${captionLines(cue, escape)}</div>
+          </div>`).join('')}
+        </div>
+      </section>
+    </div>
+    <fieldset class="video-languages">
+      <legend>Hiển thị phụ đề</legend>
+      ${languageOptions.map(([key, , label]) => `<label><input type="checkbox" value="${key}" checked> ${label}</label>`).join('')}
+    </fieldset>
+    <p class="muted video-hint">Bôi đen chữ Hán trong phụ đề để tra nghĩa và lưu từ.</p>
+    <details class="video-credits"><summary>Nguồn và giấy phép</summary>
+      <p>Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng phần hình, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.
+        <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.</p>
+    </details>
+  </section>`;
+}
+
+export function mountVideoLesson(section, lesson, escape) {
+  const video = section.querySelector('video');
+  const overlay = section.querySelector('.video-overlay');
+  const transcript = section.querySelector('.video-transcript');
+  const list = section.querySelector('.video-cues');
+  const rows = [...list.children];
+  const modeButtons = [...section.querySelectorAll('[data-video-display]')];
+  const languages = [...section.querySelectorAll('.video-languages input')];
+  let active = -1;
+  let follow = true;
+  let fullscreenTrack;
+
+  function updateOverlay() {
+    overlay.hidden = section.dataset.videoMode !== 'overlay' || active < 0 || !languages.some(input => input.checked);
+  }
+
+  function updateCue() {
+    const time = video.currentTime;
+    const next = video.ended ? -1 : lesson.captions.findIndex(([start, end]) => time >= start && time < end);
+    if (next === active) return;
+    rows[active]?.removeAttribute('aria-current');
+    active = next;
+    const row = rows[active];
+    row?.setAttribute('aria-current', 'true');
+    overlay.innerHTML = active < 0 ? '' : captionLines(lesson.captions[active], escape);
+    updateOverlay();
+    if (!row || video.paused || !follow || transcript.hidden) return;
+    const bounds = list.getBoundingClientRect();
+    const current = row.getBoundingClientRect();
+    if (current.top < bounds.top || current.bottom > bounds.bottom) list.scrollTop += current.top - bounds.top;
+  }
+
+  function syncFullscreenTrack() {
+    const fullscreen = document.fullscreenElement === video || video.webkitDisplayingFullscreen;
+    const columns = languages.flatMap((input, index) => input.checked ? [index + 2] : []);
+    if (!fullscreen || section.dataset.videoMode !== 'overlay' || !columns.length) {
+      if (fullscreenTrack) fullscreenTrack.mode = 'disabled';
+      return;
+    }
+    if (typeof VTTCue !== 'function') return;
+    fullscreenTrack ??= video.addTextTrack('captions', 'Phụ đề Little');
+    fullscreenTrack.mode = 'hidden';
+    for (const cue of Array.from(fullscreenTrack.cues)) fullscreenTrack.removeCue(cue);
+    for (const caption of lesson.captions) {
+      const text = columns.map(column => caption[column]).join('\n');
+      fullscreenTrack.addCue(new VTTCue(caption[0], caption[1], text));
+    }
+    fullscreenTrack.mode = 'showing';
+  }
+
+  for (const button of modeButtons) button.addEventListener('click', () => {
+    const mode = button.dataset.videoDisplay;
+    section.dataset.videoMode = mode;
+    modeButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    transcript.hidden = mode === 'overlay';
+    updateOverlay();
+  });
+
+  for (const input of languages) input.addEventListener('change', () => {
+    section.toggleAttribute('data-hide-' + input.value, !input.checked);
+    updateOverlay();
+  });
+
+  list.addEventListener('click', event => {
+    const seek = event.target.closest('[data-video-seek]');
+    if (!seek) return;
+    video.currentTime = lesson.captions[Number(seek.dataset.videoSeek)][0];
+    updateCue();
+  });
+  for (const event of ['wheel', 'pointerdown', 'touchstart']) list.addEventListener(event, () => { follow = false; }, { passive: true });
+  section.addEventListener('pointerdown', event => {
+    if (event.target.closest('[data-video-line="han"]')) video.pause();
+  });
+  video.addEventListener('play', () => { follow = true; });
+  for (const event of ['timeupdate', 'seeking', 'seeked', 'loadedmetadata', 'ended']) video.addEventListener(event, updateCue);
+  document.addEventListener('fullscreenchange', syncFullscreenTrack);
+  video.addEventListener('webkitbeginfullscreen', syncFullscreenTrack);
+  video.addEventListener('webkitendfullscreen', syncFullscreenTrack);
+  updateCue();
+  return () => {
+    document.removeEventListener('fullscreenchange', syncFullscreenTrack);
+    video.pause();
+  };
+}

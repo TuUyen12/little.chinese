@@ -153,7 +153,7 @@ export function mountSheet({ getRows, update, escape, normalize, toast }) {
   draw();
 }
 
-export function mountLookup({ escape, getRows, update, toast, sound }) {
+export function mountLookup({ escape, getRows, update, toast, sound, savePrompt }) {
   const popup = document.createElement('aside');
   popup.className = 'lookup-popup panel';
   popup.hidden = true;
@@ -201,10 +201,12 @@ export function mountLookup({ escape, getRows, update, toast, sound }) {
           <div class="lookup-title"><div><b lang="zh-Hans">${escape(word.han)}</b> <span class="pinyin">${escape(word.pinyin)}</span></div>
           ${sound(phrase, phrase === word.han ? 'Nghe ' + word.han : 'Nghe trong cụm ' + phrase)}</div>
           <small>${escape(word.pos)}</small><p>${escape(word.meaning)}</p>
-          ${getRows().some(row => row.han === word.han) ? '<span class="tag tag-green">Đã có trong danh sách</span>' :
+          ${savePrompt ? '' : getRows().some(row => row.han === word.han) ? '<span class="tag tag-green">Đã có trong danh sách</span>' :
             `<button type="button" class="button secondary" data-lookup-add="${index}">Thêm vào danh sách đã học</button>`}
         </div>`;
-      }).join('') + (addManual ? `<p><a class="back-link" href="/tu-da-hoc?tu=${encodeURIComponent(text)}">Nhập từ đã chọn vào danh sách</a></p>` : '');
+      }).join('');
+      if (savePrompt) target.insertAdjacentHTML('beforeend', `<p><a class="back-link" href="${escape(savePrompt.href)}">${escape(savePrompt.label)}</a></p>`);
+      else if (addManual) target.insertAdjacentHTML('beforeend', `<p><a class="back-link" href="/tu-da-hoc?tu=${encodeURIComponent(text)}">Nhập từ đã chọn vào danh sách</a></p>`);
       position();
     } catch (error) {
       if (!signal.aborted) target.textContent = error.message;

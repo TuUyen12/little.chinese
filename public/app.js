@@ -8,6 +8,7 @@ import { exerciseCards, exerciseMode, mountExercises } from './exercises.js';
 import { mountQuickTest } from './quick-test.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
 import { illustrationFor } from './word-illustrations.js';
+import { videoCatalog, videoLesson, videoLessonView, mountVideoLesson } from './video-lessons.js';
 
 const header = document.querySelector('#site-header');
 const main = document.querySelector('#main');
@@ -25,7 +26,7 @@ const tools = [
 const levelTones = { 1: 'peach', 2: 'mint', 3: 'lilac' };
 const nav = [
   ['/', 'Trang chủ'], ['/lo-trinh', 'Lộ trình HSK'], ['/luyen-tap', 'Luyện tập'], ['/thu-vien', 'Thư viện'], ['/luyen-thi', 'Luyện thi'],
-  ['/tai-lieu', 'Tài liệu & dụng cụ'],
+  ['/hoc-qua-video', 'Video'], ['/tai-lieu', 'Tài liệu & dụng cụ'],
 ];
 const productPreviews = 'https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/';
 const resourceCategories = {
@@ -76,7 +77,8 @@ function escape(value) {
 function localUrl(value) {
   if (!value?.startsWith('/') || value.startsWith('//')) return '/';
   const url = new URL(value, location.origin);
-  return url.origin === location.origin && protectedPaths.has(url.pathname.split('/').slice(0, 2).join('/')) ? url.pathname + url.search + url.hash : '/';
+  const section = url.pathname.split('/').slice(0, 2).join('/');
+  return url.origin === location.origin && (protectedPaths.has(section) || section === '/hoc-qua-video') ? url.pathname + url.search + url.hash : '/';
 }
 
 function showToast(message) {
@@ -1200,17 +1202,25 @@ function render() {
     go('/dang-nhap?next=' + encodeURIComponent(next), true);
     return;
   }
-  if (state.user && !state.plan && !['/muc-tieu', '/tai-lieu'].includes(route.section)) { go('/muc-tieu', true); return; }
+  if (state.user && !state.plan && !['/muc-tieu', '/tai-lieu', '/hoc-qua-video'].includes(route.section)) { go('/muc-tieu', true); return; }
   if (state.user && authPaths.includes(route.section)) { go('/', true); return; }
   header.classList.remove('menu-open');
   header.innerHTML = headerView();
   let view, mount;
   const level = selectedLevel().id;
   const item = lessonById.get(id);
+  const currentVideo = route.section === '/hoc-qua-video' ? videoLesson(id) : undefined;
   const kind = { '/hoc-tu': 'words', '/luyen-tu': 'review', '/ngu-phap': 'grammar' }[route.section];
   switch (route.section) {
     case '/': view = state.user ? homeView() : landing(); break;
     case '/tai-lieu': view = resourcesView(); mount = mountResourceNotice; break;
+    case '/hoc-qua-video':
+      if (!id) view = videoCatalog({ pageHeading, escape });
+      else if (currentVideo) {
+        view = videoLessonView(currentVideo, { pageHeading, crumb, escape });
+        mount = () => mountVideoLesson(main.querySelector('.video-lesson'), currentVideo, escape);
+      }
+      break;
     case '/dang-nhap': case '/dang-ky': view = authView(); break;
     case '/muc-tieu': view = planView(); mount = () => updatePreview(main.querySelector('#plan-form')); break;
     case '/lo-trinh': view = roadmapView(); break;
@@ -1259,7 +1269,10 @@ function render() {
   const resetPage = mount?.();
   const canLookUp = Boolean(state.user && state.plan && ['/hoc-tu', '/luyen-tu', '/luyen-tap', '/luyen-thi', '/ngu-phap', '/thu-vien', '/luyen-noi', '/luyen-viet'].includes(route.section));
   main.toggleAttribute('data-lookup', canLookUp);
-  const resetLookup = canLookUp ? mountLookup({ escape, getRows, update: updateLearned, toast: showToast, sound }) : undefined;
+  const savePrompt = currentVideo && !state.plan ? state.user
+    ? { href: '/muc-tieu', label: 'Đặt mục tiêu để lưu từ' }
+    : { href: '/dang-nhap?next=' + encodeURIComponent(location.pathname), label: 'Đăng nhập để lưu từ' } : undefined;
+  const resetLookup = canLookUp || currentVideo ? mountLookup({ escape, getRows, update: updateLearned, toast: showToast, sound, savePrompt }) : undefined;
   cleanup = () => { resetPage?.(); resetLookup?.(); };
 }
 
