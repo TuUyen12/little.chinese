@@ -63,6 +63,7 @@ const protectedPaths = new Set(['/muc-tieu', '/tien-do', '/lo-trinh', '/luyen-ta
 const allWords = vocabulary.filter(word => word.official);
 let state;
 let route;
+let resourceNotice;
 let cleanup = () => {};
 let toastTimeout;
 let pending = false;
@@ -341,10 +342,19 @@ function resourcesView() {
   const filters = [['', { label: 'Tất cả' }], ...Object.entries(resourceCategories)];
   return `<section class="shell resources-shell">
     ${pageHeading('Tài liệu, dụng cụ tham khảo', 'Giáo trình, sổ tay và thẻ từ để học và ôn tiếng Trung.')}
-    <div class="resource-disclosure" data-tone="blush">
-      <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và trải nghiệm kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh — hoàn toàn không tăng thêm chi phí của bạn.</p>
-      <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm!</p>
-    </div>
+    <aside class="resource-notice" aria-label="Thông báo về các liên kết mua hàng">
+      <div class="resource-disclosure" id="resource-disclosure" data-tone="blush">
+        <div class="resource-notice-heading">
+          <strong>Về các liên kết mua hàng</strong>
+          <button class="icon-button resource-notice-close" type="button" aria-label="Đóng thông báo">${icon('close', 19)}</button>
+        </div>
+        <p>Đây là những tài liệu và dụng cụ học tập đã được Little.chinese tìm hiểu và chọn lọc kỹ lưỡng. Khi bạn mua hàng qua liên kết trên trang, Little.chinese sẽ nhận được một chút hoa hồng nhỏ để duy trì kênh (hoàn toàn không tăng thêm chi phí của bạn).</p>
+        <p>Cảm ơn bạn đã đồng hành. Chúc tất cả mọi người tiền đồ như gấm!</p>
+      </div>
+      <button class="button secondary resource-notice-toggle" type="button" aria-controls="resource-disclosure" aria-expanded="false">
+        ${icon('info', 18)} Thông báo
+      </button>
+    </aside>
     <nav id="danh-muc" class="choice-row resource-filters" aria-label="Phân loại tài liệu và dụng cụ">
       ${filters.map(([id, { label, icon: symbol }]) => `<a class="choice pill-choice" href="/tai-lieu${id ? '?nhom=' + id : ''}#danh-muc"
         ${selected === id ? 'aria-current="page"' : ''}>${symbol ? icon(symbol, 17) : ''}${label}</a>`).join('')}
@@ -364,6 +374,66 @@ function resourcesView() {
         </article>`).join('')}
     </div>
   </section>`;
+}
+
+function mountResourceNotice() {
+  const notice = main.querySelector('.resource-notice');
+  const panel = notice.querySelector('.resource-disclosure');
+  const toggle = notice.querySelector('.resource-notice-toggle');
+  const closeButton = notice.querySelector('.resource-notice-close');
+  const compact = window.matchMedia('(max-width: 760px), (max-height: 540px) and (pointer: coarse)');
+  let timer;
+
+  function setExpanded(open) {
+    const wasFocusedInside = panel.contains(document.activeElement);
+    notice.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (!open && wasFocusedInside) toggle.focus({ preventScroll: true });
+  }
+
+  function dismiss() {
+    clearTimeout(timer);
+    resourceNotice = { open: false };
+    setExpanded(false);
+  }
+
+  function sync() {
+    clearTimeout(timer);
+    if (!compact.matches) return;
+    resourceNotice ??= { open: true, expiresAt: performance.now() + 10000 };
+    if (resourceNotice.expiresAt !== undefined) {
+      const remaining = resourceNotice.expiresAt - performance.now();
+      if (remaining <= 0) {
+        dismiss();
+        return;
+      }
+      timer = setTimeout(dismiss, remaining);
+    }
+    setExpanded(resourceNotice.open);
+  }
+
+  function onKeydown(event) {
+    if (event.key === 'Escape' && compact.matches && resourceNotice?.open) dismiss();
+  }
+
+  toggle.addEventListener('click', () => {
+    if (resourceNotice.open) {
+      dismiss();
+    } else {
+      resourceNotice = { open: true };
+      setExpanded(true);
+      closeButton.focus({ preventScroll: true });
+    }
+  });
+  closeButton.addEventListener('click', dismiss);
+  document.addEventListener('keydown', onKeydown);
+  compact.addEventListener('change', sync);
+  sync();
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('keydown', onKeydown);
+    compact.removeEventListener('change', sync);
+  };
 }
 
 function levelTabs(base, chosen, available = studyLevels(state.plan)) {
@@ -1120,6 +1190,7 @@ function render() {
   cleanup = () => {};
   const [section = '', id] = location.pathname.slice(1).split('/');
   route = { section: '/' + section, id, query: new URLSearchParams(location.search) };
+  if (route.section !== '/tai-lieu') resourceNotice = undefined;
   if (!state.user && protectedPaths.has(route.section)) {
     const next = location.pathname + location.search + location.hash;
     go('/dang-nhap?next=' + encodeURIComponent(next), true);
@@ -1135,7 +1206,7 @@ function render() {
   const kind = { '/hoc-tu': 'words', '/luyen-tu': 'review', '/ngu-phap': 'grammar' }[route.section];
   switch (route.section) {
     case '/': view = state.user ? homeView() : landing(); break;
-    case '/tai-lieu': view = resourcesView(); break;
+    case '/tai-lieu': view = resourcesView(); mount = mountResourceNotice; break;
     case '/dang-nhap': case '/dang-ky': view = authView(); break;
     case '/muc-tieu': view = planView(); mount = () => updatePreview(main.querySelector('#plan-form')); break;
     case '/lo-trinh': view = roadmapView(); break;
