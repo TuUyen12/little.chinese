@@ -6,6 +6,7 @@ import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase, inWriteTransaction } from './database.js';
 import { dictionaryEntries, seedDictionary } from './dictionary.js';
+import { writingCatalog, writingStrokes, writingWords } from './writing-data.js';
 import { buildLearnedWorkbook } from './vocabulary-xlsx.js';
 import { levels, lessons, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, calendarDaysBetween, mockMinutes, learnedWorkbookName } from './public/content.js';
 
@@ -256,6 +257,30 @@ async function api(request, response, path) {
     return send(response, 200, await state(user));
   }
   if (!user.plan) reject(409, 'Hãy thiết lập mục tiêu học tập trước.');
+  if (path === '/api/writing/complete') {
+    const { han, char } = fields;
+    const entries = writingWords.get(han);
+    if (!entries?.[0].chars.includes(char)) reject(400, 'Chữ luyện viết không hợp lệ.');
+    const keys = await writeTransaction(async tx => {
+      const key = 'writing-word:' + han + ':' + char;
+      await saveProgress(user, key, null, tx);
+      const chars = entries[0].chars;
+      const wordKeys = chars.map(value => 'writing-word:' + han + ':' + value);
+      const result = [key];
+      const row = await tx.get(`SELECT COUNT(*) AS count FROM progress WHERE user_id = ?
+        AND key IN (${wordKeys.map(() => '?').join(', ')})`, user.id, ...wordKeys);
+      if (Number(row.count) === chars.length) {
+        const levels = new Set(entries.flatMap(entry => entry.levels));
+        for (const level of levels) {
+          const activity = 'writing:' + level;
+          await saveProgress(user, activity, null, tx);
+          result.push(activity);
+        }
+      }
+      return result;
+    });
+    return send(response, 200, { keys });
+  }
   if (path === '/api/learned/view') {
     const word = wordById.get(fields.wordId);
     if (!word) reject(400, 'Không tìm thấy từ vựng.');
@@ -378,7 +403,7 @@ async function api(request, response, path) {
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
-    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js'].includes(path)) {
+    '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js', '/writing.js'].includes(path)) {
     return join(root, path.slice(1));
   }
   if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt|mp4)$/.test(path)) return join(root, path.slice(1));
@@ -421,6 +446,14 @@ const server = createServer(async (request, response) => {
     }
     catch { reject(400, 'Địa chỉ không hợp lệ.'); }
     if (path === '/health' && request.method === 'GET') return send(response, 200, { ok: true });
+    if (path === '/api/writing/catalog' && request.method === 'GET') {
+      return send(response, 200, writingCatalog, { 'Cache-Control': 'public, max-age=300' });
+    }
+    if (path === '/api/writing/strokes' && request.method === 'GET') {
+      const data = writingStrokes.get(url.searchParams.get('char'));
+      if (!data) reject(404, 'Chưa có mẫu nét cho chữ này.');
+      return send(response, 200, { strokes: data.strokes, medians: data.medians }, { 'Cache-Control': 'public, max-age=3600' });
+    }
     if (path === '/api/dictionary' && request.method === 'GET') {
       const term = url.searchParams.get('term')?.trim().normalize('NFC');
       if (!term || Array.from(term).length > 45 || !/\p{Script=Han}/u.test(term)) reject(400, 'Chọn một từ tiếng Trung để tra.');

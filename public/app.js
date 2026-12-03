@@ -1,11 +1,12 @@
 import { icon } from './icons.js';
 import {
-  levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, writingSets, activityNames, activitiesFor, questionsFor,
+  levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, activityNames, activitiesFor, questionsFor,
   mockMinutes, dateInVietnam, dayOffset, calendarDaysBetween, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount, currentLevels, studyLevels,
 } from './content.js';
 import { sheetView, mountSheet, mountLookup, mountCardStrokes } from './learned.js';
 import { exerciseCards, exerciseMode, mountExercises } from './exercises.js';
 import { mountQuickTest } from './quick-test.js';
+import { mountWriting } from './writing.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
 import { illustrationFor } from './word-illustrations.js';
 import { videoCatalog, videoLesson, videoLessonView, mountVideoLesson } from './video-lessons.js';
@@ -954,113 +955,10 @@ function mountLibrary() {
 }
 
 function writingView() {
-  const level = selectedLevel();
   return `<section class="shell">
-    ${pageHeading('Luyện viết', 'Xem thứ tự nét rồi viết theo mẫu bằng chuột hoặc ngón tay.', crumb('/luyen-tap', 'Luyện tập'))}
-    ${levelTabs('/luyen-viet', level.id)}<div id="writing"></div>
+    ${pageHeading('Luy?n vi?t', 'Xem th? t? n?t r?i vi?t theo m?u b?ng chu?t ho?c ng?n tay.', crumb('/luyen-tap', 'Luy?n t?p'))}
+    <div id="writing"></div>
   </section>`;
-}
-
-function mountWriting(level) {
-  const container = document.querySelector('#writing');
-  const chars = writingSets[level];
-  const finished = new Set();
-  let char = chars[0], writer, generation = 0;
-
-  function finishButton() {
-    const button = container.querySelector('[data-writing="finish"]');
-    if (button) button.disabled = finished.size === 0;
-  }
-
-  function draw() {
-    writer?.cancelQuiz();
-    const token = ++generation;
-    const status = completed('writing', level) ? tag('Đã ghi nhận', 'green') : '';
-    container.innerHTML = `<div class="writing-layout"><div class="panel writing-board">
-      <div class="writing-grid"><div id="stroke-target" aria-label="Ô luyện viết chữ ${char}"></div></div>
-      <p id="writing-status" class="muted" role="status">Đang tải nét chữ…</p>
-      <div class="writing-controls"><button class="button secondary" type="button" data-writing="animate" disabled>${icon('eye', 18)} Xem thứ tự nét</button>
-        <button class="button primary" type="button" data-writing="quiz" disabled>${icon('pen', 18)} Viết theo mẫu</button></div>
-      </div><div class="panel panel-pad writing-picker"><h2>Chọn chữ</h2>
-        <div class="character-set">${chars.map(value => `<button type="button" data-writing="character" data-char="${value}" class="choice" lang="zh-Hans" aria-pressed="${value === char}">${value}${finished.has(value) ? icon('check', 13) : ''}</button>`).join('')}</div>
-        ${level === '1' ? '<p class="muted">口 và 木 là chữ luyện nét bổ trợ.</p>' : ''}
-        <p id="write-count" class="muted">Đã viết đúng ${finished.size}/${chars.length} chữ trong lượt này.</p>
-        ${status}<button class="button secondary" type="button" data-writing="finish" ${finished.size === 0 ? 'disabled' : ''}>Lưu hoạt động ${icon('check', 18)}</button>
-      </div></div>`;
-    const statusLine = container.querySelector('#writing-status');
-    if (!window.HanziWriter) {
-      statusLine.textContent = 'Chưa tải được công cụ luyện viết. Hãy tải lại trang.';
-      return;
-    }
-    const box = container.querySelector('#stroke-target');
-    const size = Math.floor(box.getBoundingClientRect().width);
-    writer = window.HanziWriter.create(box, char, {
-      width: size, height: size, padding: Math.round(size * .11), showOutline: true, showCharacter: true,
-      strokeColor: '#262320', outlineColor: '#dfcdbc', highlightColor: '#c9651d',
-      drawingColor: '#d16c20', drawingWidth: 6, strokeAnimationSpeed: 1.2, delayBetweenStrokes: 250,
-      charDataLoader: (value, onLoad, onError) => {
-        fetch('/strokes/' + encodeURIComponent(value) + '.json').then(response => {
-          if (!response.ok) throw Error('Không tìm thấy nét chữ.');
-          return response.json();
-        }).then(onLoad).catch(onError);
-      },
-      onLoadCharDataSuccess(data) {
-        if (token !== generation) return;
-        statusLine.textContent = data.strokes.length + ' nét. Chọn xem mẫu hoặc viết thử.';
-        container.querySelectorAll('[data-writing="animate"], [data-writing="quiz"]').forEach(button => { button.disabled = false; });
-      },
-      onLoadCharDataError() {
-        if (token === generation) statusLine.textContent = 'Chưa tải được nét chữ. Chọn lại chữ để thử lại.';
-      },
-    });
-  }
-
-  container.addEventListener('click', async event => {
-    const control = event.target.closest('[data-writing]');
-    if (!control) return;
-    const action = control.dataset.writing;
-    const statusLine = container.querySelector('#writing-status');
-    if (action === 'character') { char = control.dataset.char; draw(); return; }
-    if (action === 'animate') {
-      writer.cancelQuiz();
-      statusLine.textContent = 'Quan sát thứ tự và hướng đi của nét.';
-      writer.animateCharacter();
-    }
-    if (action === 'quiz') {
-      statusLine.textContent = 'Viết nét đầu tiên theo mẫu mờ.';
-      writer.quiz({
-        showHintAfterMisses: 2,
-        onMistake: ({ strokeNum }) => { statusLine.textContent = 'Thử lại nét ' + (strokeNum + 1) + ' theo đúng hướng.'; },
-        onCorrectStroke: ({ strokeNum }) => { statusLine.textContent = 'Đúng nét ' + (strokeNum + 1) + '.'; },
-        onComplete: () => {
-          finished.add(char);
-          statusLine.textContent = 'Bạn đã viết đúng chữ ' + char + '!';
-          container.querySelector('#write-count').textContent = 'Đã viết đúng ' + finished.size + '/' + chars.length + ' chữ trong lượt này.';
-          finishButton();
-        },
-      });
-    }
-    if (action === 'finish') {
-      control.disabled = true;
-      try {
-        state = await api('progress', { kind: 'writing', id: level });
-        showToast('Đã lưu tiến độ luyện viết.');
-        if (container.isConnected) draw();
-      } catch (error) {
-        showToast(error.message);
-        control.disabled = false;
-      }
-    }
-  });
-  draw();
-  let previous = window.innerWidth;
-  function resize() {
-    if (window.innerWidth === previous) return;
-    previous = window.innerWidth;
-    draw();
-  }
-  window.addEventListener('resize', resize);
-  return () => { ++generation; writer?.cancelQuiz(); window.removeEventListener('resize', resize); };
 }
 
 function speakingView() {
@@ -1251,7 +1149,17 @@ function render() {
         mount = kind === 'words' ? () => mountWords(item) : () => mountQuiz(kind, item.id);
       }
       break;
-    case '/luyen-viet': view = writingView(); mount = () => mountWriting(level); break;
+    case '/luyen-viet': {
+      const email = state.user.email;
+      view = writingView();
+      mount = () => mountWriting(main.querySelector('#writing'), {
+        api, normalize, escape, initialLevel: route.query.get('cap'), progress: () => state.progress,
+        record: keys => {
+          if (state.user?.email === email) for (const key of keys) state.progress[key] = null;
+        },
+      });
+      break;
+    }
     case '/luyen-noi': view = speakingView(); mount = () => mountSpeaking(level); break;
     case '/luyen-thi':
       if (!id) view = examView();

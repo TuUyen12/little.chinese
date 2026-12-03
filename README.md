@@ -72,7 +72,7 @@ Thêm một dòng chứa chữ Hán, pinyin, từ loại, nghĩa và mã nguồn
 - Phát âm dùng giọng tiếng Trung trên trình duyệt hoặc thiết bị. Phần thu âm cần quyền dùng micrô và bản thu được phát lại ngay trong trang.
 - Biểu tượng điều hướng và thẻ giới thiệu tính năng lấy từ ảnh tham khảo do người dùng cung cấp. Ảnh gấu trúc đọc sách ở trang đầu được tạo bằng công cụ ImageGen và lưu tại `public/assets/reading-panda.webp`.
 - Minh họa từ vựng trong thẻ học là ảnh AI tạo riêng cho Little. Nét tròn và chất liệu màu nước tham khảo tranh giáo dục Nhật Bản. [Minh họa tham khảo của Irasutoya](https://www.irasutoya.com/2020/06/blog-post_136.html)
-- Dữ liệu thứ tự nét cho 655 chữ lấy từ Make Me a Hanzi qua Hanzi Writer Data, theo Arphic Public License. Giấy phép của dữ liệu và thư viện có trong `public/strokes` và `public/assets`. [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data)
+- Dữ liệu thứ tự nét cho 714 chữ lấy từ Make Me a Hanzi qua Hanzi Writer Data, theo Arphic Public License. Tệp `data/writing-strokes.json` bổ sung 59 mẫu nét từ Hanzi Writer Data 2.0.1 và trích pinyin từ từ điển Make Me a Hanzi. Giấy phép của dữ liệu và thư viện có trong `public/strokes` và `public/assets`. [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data) · [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)
 - Phông Montserrat dùng giấy phép SIL Open Font License, kèm bản giấy phép trong `public/assets`. [Montserrat](https://github.com/JulietaUla/Montserrat)
 
 ### Prompt tạo ảnh gấu trúc
