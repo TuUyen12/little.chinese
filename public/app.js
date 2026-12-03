@@ -264,17 +264,21 @@ function homeView() {
   const next = items.find(item => ['words', 'review', 'grammar'].some(kind => courseLessons(level.id, kind).includes(item) && !completed(kind, item.id)));
   const learned = new Set(getRows().map(word => word.han));
   const learnedCount = studyWords(level.id).filter(word => learned.has(word.han)).length;
+  const targetDate = state.plan.targetDate;
+  const [year, month, day] = targetDate.split('-');
   return `<section class="shell dashboard">
     <div class="page-heading"><h1>Chào ${escape(state.user.name)}!</h1><p>Đây là lộ trình học tiếng Trung của bạn.</p></div>
     <div class="goal-banner">
       <div class="goal-copy">
         ${tag(goalLevel.name)}<h2>${escape(state.plan.goal)}</h2>
         <p>Lộ trình ${learning.map(item => item.name).join(' → ')}</p>
-        <p>${icon('calendar', 18)} Mốc mục tiêu ${labelDate(state.plan.targetDate)}</p>
         <p>${icon('clock', 18)} ${state.plan.minutes} phút mỗi ngày</p>
         ${button('Chỉnh mục tiêu', '/muc-tieu', 'secondary')}
       </div>
-      <div class="countdown" aria-label="Thời gian còn lại"><strong data-countdown>${daysLeft(state.plan.targetDate)}</strong><span>ngày còn lại</span></div>
+      <div class="goal-timing">
+        <div class="countdown"><strong data-countdown>${daysLeft(targetDate)}</strong><span>ngày còn lại</span></div>
+        <div class="goal-date"><span>${icon('calendar', 18)} Ngày mục tiêu</span><time datetime="${escape(targetDate)}">${day}/${month}/${year}</time></div>
+      </div>
     </div>
     <div class="home-summary">
       <article class="panel next-panel">
