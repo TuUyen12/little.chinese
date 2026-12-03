@@ -485,7 +485,6 @@ body:not(:has(.guest-hero)) .site-header { box-shadow: 0 1px 0 #ede3d9; }
   font-size: clamp(.75rem, 1.45vw, 1rem);
 }
 @media (max-width: 535px) {
-  .video-overlay { bottom: 48px; }
   .video-overlay .video-caption-line { padding-inline: 4px; }
 }
 .video-transcript { min-width: 0; overflow: hidden; }
