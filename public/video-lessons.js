@@ -19,18 +19,18 @@ const lessons = [
     title: 'Đây là gì?',
     description: 'Nghe cách hỏi và gọi tên sách, bút máy, tạp chí và từ điển.',
     level: '1',
-    duration: 15.67,
-    recording: 'https://commons.wikimedia.org/wiki/File:Chinese-lesson-7-dialogue-1.ogg',
-    sourceNote: 'Cảnh sách và bút máy dùng clip Gemini với giọng gốc. Cảnh tạp chí và từ điển dùng hoạt hình của Little và bản thu do Supernaturalist đưa vào phạm vi công cộng.',
+    duration: 19.25,
+    videoSource: 'illustrated',
+    sourceNote: 'Little dựng chuyển động 2D từ khung hình tạo bằng ImageGen và dùng Kokoro để tạo hai giọng Quan thoại.',
     speakers: ['Thỏ', 'Gấu trúc', 'Thỏ', 'Gấu trúc', 'Thỏ', 'Gấu trúc', 'Gấu trúc'],
     captions: [
-      [0.18, 1.24, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
-      [2.48, 3.64, '这是书。', 'Zhè shì shū.', 'Đây là sách.'],
-      [4.98, 6.14, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
-      [7.56, 8.97, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
-      [10, 12.13, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
-      [12.13, 14.41, '不，那不是杂志。', 'Bù, nà bú shì zázhì.', 'Không, kia không phải tạp chí.'],
-      [14.41, 15.66, '那是字典。', 'Nà shì zìdiǎn.', 'Đó là từ điển.'],
+      [0.45, 1.964, '这是什么？', 'Zhè shì shénme?', 'Đây là gì?'],
+      [2.57, 3.906, '这是书。', 'Zhè shì shū.', 'Đây là sách.'],
+      [4.95, 6.529, '那是什么？', 'Nà shì shénme?', 'Kia là gì?'],
+      [7.12, 8.657, '那是钢笔。', 'Nà shì gāngbǐ.', 'Kia là bút máy.'],
+      [10.41, 12.327, '那是杂志吗？', 'Nà shì zázhì ma?', 'Kia là tạp chí à?'],
+      [12.71, 14.64, '不，那不是杂志。', 'Bù, nà bú shì zázhì.', 'Không, kia không phải tạp chí.'],
+      [16.16, 17.729, '那是字典。', 'Nà shì zìdiǎn.', 'Đó là từ điển.'],
     ],
   },
   {
@@ -105,8 +105,8 @@ export function videoCatalog({ level, pageHeading, escape }) {
 }
 
 export function videoLessonView(lesson, { pageHeading, crumb, escape }) {
-  const credits = lesson.videoSource === 'gemini'
-    ? `Cảnh hoạt hình do Gemini tạo từ khung hình tham chiếu và được người dùng chỉnh sửa. Little lồng giọng Quan thoại bằng Kokoro và căn giờ phụ đề.
+  const credits = lesson.videoSource === 'gemini' || lesson.videoSource === 'illustrated'
+    ? `${escape(lesson.sourceNote ?? 'Cảnh hoạt hình do Gemini tạo từ khung hình tham chiếu và được người dùng chỉnh sửa. Little lồng giọng Quan thoại bằng Kokoro và căn giờ phụ đề.')}
         <a href="https://k2-fsa.github.io/sherpa/onnx/tts/all/Chinese-English/kokoro-multi-lang-v1_1.html" target="_blank" rel="noopener noreferrer">Mô hình Kokoro v1.1</a>.`
     : lesson.recording ? `${escape(lesson.sourceNote || 'Âm thanh do Supernaturalist thu, đã đưa vào phạm vi công cộng. Little dựng hoạt hình 2D, đồng bộ phụ đề và biên soạn bản dịch tiếng Việt.')}
         <a href="${lesson.recording}" target="_blank" rel="noopener noreferrer">Bản thu và thông tin quyền sử dụng</a>.`
