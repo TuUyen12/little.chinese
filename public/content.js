@@ -9,6 +9,17 @@ export const levels = [
 ];
 
 export const goals = ['Thi chứng chỉ HSK', 'Giao tiếp hằng ngày', 'Củng cố nền tảng'];
+export const currentLevels = [
+  { id: '0', name: 'Chưa biết gì', completed: 0 },
+  { id: 'basic', name: 'Sơ cấp (chưa hoàn thành HSK 1)', completed: 0 },
+  ...levels.map(level => ({ id: level.id, name: level.name, completed: Number(level.id) })),
+];
+
+export function studyLevels(plan) {
+  const current = currentLevels.find(level => level.id === plan?.currentLevel)?.completed ?? 0;
+  const target = Number(plan?.level ?? '1');
+  return levels.filter(level => Number(level.id) >= Math.min(current + 1, target) && Number(level.id) <= target);
+}
 export const learnedSheetTitle = 'Danh sách các từ vựng đã học';
 export const learnedColumnLabels = ['STT', 'Từ vựng', 'Từ loại', 'Pinyin', 'Nghĩa', 'Note', 'Status'];
 export const learnedWorkbookName = 'tu-vung-da-hoc.xlsx';
@@ -247,10 +258,40 @@ function oldWordQuestion(word, pool, index) {
 }
 
 export const mockMinutes = 8;
+const practiceSentences = {
+  '1': [
+    ['书', '我买了一本书，是昨天在书店买的。', 'Tôi mua một quyển sách, mua hôm qua ở hiệu sách.'],
+    ['学校', '小朋友和妈妈一起去学校。', 'Bạn nhỏ cùng mẹ đến trường.'],
+    ['电话', '弟弟在家等你的电话。', 'Em trai đang ở nhà chờ điện thoại của bạn.'],
+    ['苹果', '我的早饭是苹果和牛奶。', 'Bữa sáng của tôi là táo và sữa bò.'],
+    ['面包', '她买了面包和两个包子。', 'Cô ấy mua bánh mì và hai cái bánh bao.'],
+    ['早上', '星期天早上，我和弟弟去买水果。', 'Sáng Chủ nhật, tôi và em trai đi mua trái cây.'],
+  ],
+  '2': [
+    ['已经', '我已经在网上买了机票。', 'Tôi đã mua vé máy bay trên mạng rồi.'],
+    ['可能', '他可能还在电影院。', 'Có lẽ anh ấy vẫn đang ở rạp chiếu phim.'],
+    ['车站', '爷爷在公交车站等公交车。', 'Ông đang đợi xe buýt ở trạm xe.'],
+    ['因为', '因为下雨，比赛改到星期六。', 'Vì trời mưa, trận đấu được dời sang thứ Bảy.'],
+    ['可以', '我们可以坐地铁去机场。', 'Chúng ta có thể đi tàu điện ngầm đến sân bay.'],
+    ['药', '我先买药，再回来吃饭。', 'Tôi mua thuốc trước, rồi về ăn cơm.'],
+  ],
+  '3': [
+    ['护照', '等一下，我把护照忘在候车室了。', 'Đợi một lát, tôi để quên hộ chiếu trong phòng chờ.'],
+    ['方向', '售票员给我指了去站台的方向。', 'Nhân viên bán vé chỉ cho tôi hướng đi đến sân ga.'],
+    ['办公室', '请把这份名单送到经理的办公室。', 'Vui lòng đem danh sách này đến văn phòng của quản lý.'],
+    ['如果', '如果想借阅这本词典，请先填表。', 'Nếu muốn mượn cuốn từ điển này, vui lòng điền mẫu trước.'],
+    ['检查', '带孩子看病前，记得检查一下体温。', 'Trước khi đưa trẻ đi khám, nhớ kiểm tra thân nhiệt.'],
+    ['决定', '因为站台换了，我们决定先去服务台问问。', 'Vì đã đổi sân ga, chúng tôi quyết định đến quầy hỗ trợ hỏi trước.'],
+  ],
+};
+
 export function sentenceBank(level) {
-  return sampleLessons.filter(unit => unit.level === level).flatMap(unit => unit.words)
+  const existing = sampleLessons.filter(unit => unit.level === level).flatMap(unit => unit.words)
     .filter(word => word.example.includes(word.han))
     .map(word => ({ ...word, text: word.example, vietnamese: word.translation }));
+  const official = new Map(vocabulary.filter(word => word.official && Number(word.level) <= Number(level)).map(word => [word.han, word]));
+  const additional = (practiceSentences[level] ?? []).map(([han, text, vietnamese]) => ({ ...official.get(han), han, text, vietnamese }));
+  return [...existing, ...additional];
 }
 export const dayMs = 86400000;
 export const dateInVietnam = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());

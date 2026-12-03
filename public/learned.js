@@ -1,6 +1,12 @@
 import { icon } from './icons.js';
 import { learnedColumnLabels } from './content.js';
-import { dictionaryEntryUrl, findWord, lookupWords, pronunciationFor } from './lexicon.js';
+import { pronunciationFor } from './lexicon.js';
+
+async function lookup(term, signal) {
+  const response = await fetch('/api/dictionary?lang=vi&term=' + encodeURIComponent(term), { signal });
+  if (!response.ok) throw Error('Chưa tải được nghĩa tiếng Việt. Hãy thử lại.');
+  return response.json();
+}
 
 export function sheetView() {
   return `<div class="sheet-tools">
@@ -60,8 +66,8 @@ export function mountSheet({ getRows, update, escape, normalize, toast }) {
     errorLine.textContent = repeated ? 'Từ này đã có trong danh sách. Bạn có muốn thêm một dòng nữa không?' : '';
   }
 
-  function fill(han) {
-    const word = findWord(han);
+  let fillRevision = 0;
+  function fillFields(word) {
     for (const field of ['pos', 'pinyin', 'meaning']) {
       const input = form.elements[field];
       if (!input.value || input.dataset.auto === input.value) {
@@ -69,6 +75,16 @@ export function mountSheet({ getRows, update, escape, normalize, toast }) {
         input.dataset.auto = input.value;
       }
     }
+  }
+  async function fill(value) {
+    const han = value.trim();
+    const revision = ++fillRevision;
+    fillFields(null);
+    if (!/^\p{Script=Han}{1,24}$/u.test(han)) return;
+    try {
+      const { exact, entries } = await lookup(han);
+      if (revision === fillRevision && exact && !form.hidden && form.elements.han.value.trim() === han) fillFields(entries[0]);
+    } catch {}
   }
 
   open.addEventListener('click', () => {
@@ -146,33 +162,25 @@ export function mountLookup({ escape, getRows, update, toast, sound }) {
   let timer;
   let words = [];
   let query;
+  let previousSelection;
 
-  function renderSelection() {
+  async function renderSelection() {
     const selection = getSelection();
     const text = selection?.toString().trim();
     const origin = selection?.anchorNode?.parentElement;
     if (!text || !selection.rangeCount || Array.from(text).length > 45 || !/\p{Script=Han}/u.test(text) || !origin?.closest('[data-lookup]')) return;
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    const range = selection.getRangeAt(0).cloneRange();
+    if (previousSelection?.startContainer === range.startContainer && previousSelection.startOffset === range.startOffset &&
+        previousSelection.endContainer === range.endContainer && previousSelection.endOffset === range.endOffset) return;
+    const rect = range.getBoundingClientRect();
     if (!rect.width && !rect.height) return;
-    words = lookupWords(text).slice(0, 8);
-    const exact = /^\p{Script=Han}{1,24}$/u.test(text);
-    const missing = exact && !findWord(text);
+    previousSelection = range;
     query?.abort();
+    query = new AbortController();
+    const { signal } = query;
+    words = [];
     popup.innerHTML = `<div class="lookup-header"><strong>Tra từ</strong><button type="button" class="icon-button" data-close aria-label="Đóng tra từ">${icon('close', 17)}</button></div>
-      <div class="lookup-results">
-      ${exact ? '<div data-dictionary-results hidden></div>' : ''}
-      ${words.map((word, index) => {
-        const phrase = pronunciationFor(word);
-        return `<div class="lookup-entry" data-lookup-han="${escape(word.han)}">
-        <div class="lookup-title"><div><b lang="zh-Hans">${escape(word.han)}</b> <span class="pinyin">${escape(word.pinyin)}</span></div>
-        ${sound(phrase, phrase === word.han ? 'Nghe ' + word.han : 'Nghe trong cụm ' + phrase)}</div>
-        <small>${escape(word.pos)}</small><p>${escape(word.meaning)}</p>
-        <a class="lookup-source" href="${dictionaryEntryUrl(word.han)}" target="_blank" rel="noopener noreferrer">MDBG / CC-CEDICT</a>
-        ${getRows().some(row => row.han === word.han) ? '<span class="tag tag-green">Đã có trong danh sách</span>' :
-          `<button type="button" class="button secondary" data-lookup-add="${index}">Thêm vào danh sách đã học</button>`}
-      </div>`; }).join('')}
-      ${missing ? `<p><a class="back-link" href="/tu-da-hoc?tu=${encodeURIComponent(text)}">Nhập từ đã chọn vào danh sách</a></p>` : ''}
-      ${!words.length && !exact ? '<p>Hãy chọn một từ tiếng Trung để tra.</p>' : ''}</div>`;
+      <div class="lookup-results" aria-live="polite"><p>Đang tra nghĩa…</p></div>`;
     popup.hidden = false;
     function position() {
       const actual = popup.getBoundingClientRect();
@@ -180,63 +188,56 @@ export function mountLookup({ escape, getRows, update, toast, sound }) {
       popup.style.top = (rect.bottom + actual.height + 12 <= innerHeight ? rect.bottom + 7 : Math.max(8, rect.top - actual.height - 7)) + 'px';
     }
     position();
-    if (exact) {
-      query = new AbortController();
-      const { signal } = query;
-      const target = popup.querySelector('[data-dictionary-results]');
-      if (missing) {
-        target.hidden = false;
-        target.textContent = 'Đang tra nguyên mục từ…';
-        position();
-      }
-      fetch('/api/dictionary?term=' + encodeURIComponent(text), { signal }).then(response => {
-        if (!response.ok) throw Error();
-        return response.json();
-      }).then(entries => {
-        if (signal.aborted || popup.hidden) return;
-        if (!entries.length) {
-          if (missing) target.textContent = 'Chưa tìm thấy nguyên mục này trong CC-CEDICT.';
-          return;
-        }
-        const definitions = entries.map(entry => {
-          const phrase = pronunciationFor({ han: text, pinyin: entry.pinyin.replace(/\s/g, '') });
-          return `<div class="lookup-entry">
-            <div class="lookup-title"><strong class="pinyin">${escape(entry.pinyin)}</strong>${sound(phrase, 'Nghe ' + phrase)}</div>
-            <ul lang="en">${entry.senses.map(sense => `<li>${escape(sense)}</li>`).join('')}</ul>
-          </div>`;
-        }).join('');
-        const heading = `<b lang="zh-Hans">${escape(text)}</b> <a href="${dictionaryEntryUrl(text)}" target="_blank" rel="noopener noreferrer">MDBG / CC-CEDICT</a>`;
-        target.innerHTML = missing
-          ? heading + '<p>Nghĩa tham khảo bằng tiếng Anh</p>' + definitions
-          : `<details class="lookup-dictionary"><summary>Nghĩa bổ sung bằng tiếng Anh</summary>${heading}${definitions}</details>`;
-        target.hidden = false;
-        position();
-      }).catch(() => {
-        if (!signal.aborted && missing) target.textContent = 'Chưa tải được từ điển tham khảo.';
-      });
+    const target = popup.querySelector('.lookup-results');
+    try {
+      const { exact, entries } = await lookup(text, signal);
+      if (signal.aborted || popup.hidden) return;
+      words = entries;
+      const status = exact ? '' : words.length ? '<p class="muted">Các từ nhận ra trong phần đã chọn</p>' : '<p>Chưa có nghĩa tiếng Việt cho phần đã chọn.</p>';
+      const addManual = !exact && /^\p{Script=Han}{1,24}$/u.test(text);
+      target.innerHTML = status + words.map((word, index) => {
+        const phrase = pronunciationFor(word);
+        return `<div class="lookup-entry" data-lookup-han="${escape(word.han)}">
+          <div class="lookup-title"><div><b lang="zh-Hans">${escape(word.han)}</b> <span class="pinyin">${escape(word.pinyin)}</span></div>
+          ${sound(phrase, phrase === word.han ? 'Nghe ' + word.han : 'Nghe trong cụm ' + phrase)}</div>
+          <small>${escape(word.pos)}</small><p>${escape(word.meaning)}</p>
+          ${getRows().some(row => row.han === word.han) ? '<span class="tag tag-green">Đã có trong danh sách</span>' :
+            `<button type="button" class="button secondary" data-lookup-add="${index}">Thêm vào danh sách đã học</button>`}
+        </div>`;
+      }).join('') + (addManual ? `<p><a class="back-link" href="/tu-da-hoc?tu=${encodeURIComponent(text)}">Nhập từ đã chọn vào danh sách</a></p>` : '');
+      position();
+    } catch (error) {
+      if (!signal.aborted) target.textContent = error.message;
     }
   }
 
   function schedule() {
     clearTimeout(timer);
+    if (getSelection()?.isCollapsed) previousSelection = undefined;
     timer = setTimeout(renderSelection, 280);
   }
   function dismiss(event) {
-    if ((event.type === 'pointerdown' && !popup.contains(event.target)) || event.key === 'Escape') popup.hidden = true;
+    if ((event.type === 'pointerdown' && !popup.contains(event.target)) || event.key === 'Escape') {
+      clearTimeout(timer);
+      query?.abort();
+      popup.hidden = true;
+    }
   }
   popup.addEventListener('click', async event => {
     if (event.target.closest('[data-close]')) {
+      query?.abort();
       popup.hidden = true;
       getSelection()?.removeAllRanges();
       return;
     }
     const button = event.target.closest('[data-lookup-add]');
     if (!button) return;
+    const word = words[Number(button.dataset.lookupAdd)];
     button.disabled = true;
     try {
-      await update('add', words[Number(button.dataset.lookupAdd)]);
+      await update('add', word);
       for (const entry of popup.querySelectorAll('[data-lookup-han]')) {
-        if (entry.dataset.lookupHan === words[Number(button.dataset.lookupAdd)]?.han) {
+        if (entry.dataset.lookupHan === word.han) {
           entry.querySelector('[data-lookup-add]')?.replaceWith(Object.assign(document.createElement('span'), { className: 'tag tag-green', textContent: 'Đã thêm' }));
         }
       }

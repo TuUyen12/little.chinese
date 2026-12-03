@@ -5,9 +5,9 @@ import { readFile } from 'node:fs/promises';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase, inWriteTransaction } from './database.js';
-import { dictionaryEntries } from './dictionary.js';
+import { dictionaryEntries, seedDictionary } from './dictionary.js';
 import { buildLearnedWorkbook } from './vocabulary-xlsx.js';
-import { levels, lessons, lessonById, wordById, goals, writingSets, questionsFor, dateInVietnam, dayOffset, mockMinutes, learnedWorkbookName } from './public/content.js';
+import { levels, lessons, lessonById, wordById, goals, currentLevels, writingSets, questionsFor, dateInVietnam, dayOffset, mockMinutes, learnedWorkbookName } from './public/content.js';
 
 const scryptAsync = promisify(scrypt);
 const root = fileURLToPath(new URL('./public/', import.meta.url));
@@ -42,7 +42,13 @@ await database.executeMultiple(`
   CREATE INDEX IF NOT EXISTS exams_user_level ON exams (user_id, level, finished);
   CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions (expires);
   CREATE TABLE IF NOT EXISTS app_metadata (key TEXT PRIMARY KEY);
+  CREATE TABLE IF NOT EXISTS dictionary_terms (
+    id TEXT PRIMARY KEY, collection TEXT NOT NULL CHECK (collection IN ('hsk', 'practice')),
+    han TEXT NOT NULL, pinyin TEXT NOT NULL, pos TEXT NOT NULL, meaning TEXT NOT NULL, source TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS dictionary_terms_han ON dictionary_terms (han, collection);
 `);
+await seedDictionary(database, sql);
 const secretHash = token => createHash('sha256').update(token).digest('hex');
 const sessionLength = 30 * 86400;
 const configuredOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
@@ -52,7 +58,7 @@ const cookie = (value, age) => `little_session=${value}; Path=/; HttpOnly; SameS
 const strokeChars = new Set(Object.values(writingSets).flat());
 const lessonIds = new Set(lessons.map(item => item.id));
 const hasLevel = id => levels.some(item => item.id === id);
-const mimeTypes = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const mimeTypes = { '.css': 'text/css', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -229,8 +235,11 @@ async function api(request, response, path) {
     }
     await writeTransaction(async tx => {
       const previousPlan = JSON.parse((await tx.get('SELECT plan FROM users WHERE id = ?', user.id)).plan);
+      const currentLevel = fields.currentLevel === undefined ? previousPlan?.currentLevel ?? '0' : fields.currentLevel;
+      const current = currentLevels.find(item => item.id === currentLevel);
+      if (!current || current.completed > Number(level)) reject(400, 'Chọn trình độ hiện tại và cấp HSK mục tiêu phù hợp.');
       const startDate = previousPlan?.days === days && restart !== true ? previousPlan.startDate : dateInVietnam();
-      user.plan = JSON.stringify({ level, goal, days, minutes, startDate, targetDate: dayOffset(startDate, days) });
+      user.plan = JSON.stringify({ level, currentLevel, goal, days, minutes, startDate, targetDate: dayOffset(startDate, days) });
       await tx.run('UPDATE users SET plan = ? WHERE id = ?', user.plan, user.id);
     });
     return send(response, 200, await state(user));
@@ -357,11 +366,11 @@ async function api(request, response, path) {
 
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
-  if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js',
+  if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
     '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json'].includes(path)) {
     return join(root, path.slice(1));
   }
-  if (/^\/assets\/[a-zA-Z0-9-]+\.(png|woff2|js|txt)$/.test(path)) return join(root, path.slice(1));
+  if (/^\/assets\/[a-zA-Z0-9-]+\.(png|webp|woff2|js|txt)$/.test(path)) return join(root, path.slice(1));
   if (path === '/strokes/ARPHICPL.TXT') return join(root, path.slice(1));
   if (path === '/strokes/hsk1.json' || path === '/strokes/sample.json') return join(root, path.slice(1));
   const char = /^\/strokes\/(.)\.json$/u.exec(path)?.[1];
@@ -383,9 +392,9 @@ const server = createServer(async (request, response) => {
     catch { reject(400, 'Địa chỉ không hợp lệ.'); }
     if (path === '/health' && request.method === 'GET') return send(response, 200, { ok: true });
     if (path === '/api/dictionary' && request.method === 'GET') {
-      const term = url.searchParams.get('term');
-      if (!term || !/^\p{Script=Han}{1,24}$/u.test(term)) reject(400, 'Chọn một từ tiếng Trung để tra.');
-      return send(response, 200, await dictionaryEntries(term), { 'Cache-Control': 'public, max-age=3600' });
+      const term = url.searchParams.get('term')?.trim().normalize('NFC');
+      if (!term || Array.from(term).length > 45 || !/\p{Script=Han}/u.test(term)) reject(400, 'Chọn một từ tiếng Trung để tra.');
+      return send(response, 200, await dictionaryEntries(sql, term), { 'Cache-Control': 'public, max-age=120' });
     }
     if (path.startsWith('/api/')) return await api(request, response, path);
     if (!['GET', 'HEAD'].includes(request.method)) reject(405, 'Phương thức không hợp lệ.');

@@ -1,12 +1,13 @@
 import { icon } from './icons.js';
 import {
   levels, goals, lessonById, vocabulary, wordById, courseLessons, studyWords, writingSets, activityNames, activitiesFor, questionsFor,
-  mockMinutes, dateInVietnam, dayOffset, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount,
+  mockMinutes, dateInVietnam, dayOffset, daysLeft, learnedSheetTitle, learnedWorkbookName, syllabusCount, currentLevels, studyLevels,
 } from './content.js';
 import { sheetView, mountSheet, mountLookup, mountCardStrokes } from './learned.js';
 import { exerciseCards, exerciseMode, mountExercises } from './exercises.js';
 import { mountQuickTest } from './quick-test.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
+import { illustrationFor } from './word-illustrations.js';
 
 const header = document.querySelector('#site-header');
 const main = document.querySelector('#main');
@@ -190,14 +191,19 @@ function planView() {
   const horizon = existing?.days ?? 30;
   return `<section class="shell plan-shell">
     ${existing ? crumb('/', 'Trang chủ') : ''}
-    <div class="page-heading"><h1>${existing ? 'Mục tiêu của bạn' : 'Thiết lập lộ trình học'}</h1><p>Chọn cấp độ, mục tiêu và thời gian phù hợp với bạn.</p></div>
+    <div class="page-heading"><h1>${existing ? 'Mục tiêu của bạn' : 'Thiết lập lộ trình học'}</h1><p>Chọn trình độ hiện tại, cấp HSK mục tiêu và thời gian học.</p></div>
     <form id="plan-form" class="plan-form">
-      <fieldset><legend>Lộ trình HSK</legend><div class="level-options">
+      <fieldset><legend>Trình độ hiện tại</legend>
+        <select name="currentLevel" class="current-level-picker" aria-label="Trình độ hiện tại">
+          ${currentLevels.map(level => `<option value="${level.id}" ${(existing?.currentLevel ?? '0') === level.id ? 'selected' : ''}>${level.name}</option>`).join('')}
+        </select>
+      </fieldset>
+      <fieldset><legend>Cấp HSK mục tiêu</legend><div class="level-options">
         ${levels.map(level => `<label class="choice level-choice">
           <input type="radio" name="level" value="${level.id}" ${(existing?.level ?? '1') === level.id ? 'checked' : ''}>
           ${tag(level.name, level.color)}<strong>${level.title}</strong><span>${level.description}</span>
         </label>`).join('')}
-      </div></fieldset>
+      </div><p id="course-preview" class="muted course-preview" aria-live="polite"></p></fieldset>
       <fieldset><legend>Mục tiêu đạt được</legend><div class="choice-row">
         ${goals.map(goal => `<label class="choice pill-choice"><input type="radio" name="goal" value="${goal}" ${(existing?.goal ?? goals[0]) === goal ? 'checked' : ''}>${goal}</label>`).join('')}
       </div></fieldset>
@@ -246,7 +252,9 @@ function unitNext(item) {
 }
 
 function homeView() {
-  const level = activeLevel();
+  const learning = studyLevels(state.plan);
+  const level = learning.find(item => levelProgress(item.id).percent < 100) ?? activeLevel();
+  const goalLevel = activeLevel();
   const summary = levelProgress(level.id);
   const items = [...new Set([...courseLessons(level.id, 'words'), ...courseLessons(level.id, 'grammar')])];
   const next = items.find(item => ['words', 'review', 'grammar'].some(kind => courseLessons(level.id, kind).includes(item) && !completed(kind, item.id)));
@@ -256,7 +264,8 @@ function homeView() {
     <div class="page-heading"><h1>Chào ${escape(state.user.name)}!</h1><p>Đây là lộ trình học tiếng Trung của bạn.</p></div>
     <div class="goal-banner">
       <div class="goal-copy">
-        ${tag(level.name)}<h2>${escape(state.plan.goal)}</h2>
+        ${tag(goalLevel.name)}<h2>${escape(state.plan.goal)}</h2>
+        <p>Lộ trình ${learning.map(item => item.name).join(' → ')}</p>
         <p>${icon('calendar', 18)} Mốc mục tiêu ${labelDate(state.plan.targetDate)}</p>
         <p>${icon('clock', 18)} ${state.plan.minutes} phút mỗi ngày</p>
         ${button('Chỉnh mục tiêu', '/muc-tieu', 'secondary')}
@@ -285,13 +294,14 @@ function pageHeading(title, subtitle, back) {
   return `${back ?? ''}<div class="page-heading"><h1>${title}</h1><p>${subtitle}</p></div>`;
 }
 
-function levelTabs(base, chosen, available = levels) {
+function levelTabs(base, chosen, available = studyLevels(state.plan)) {
   return `<nav class="level-tabs" aria-label="Cấp độ HSK">${available.map(level =>
     `<a class="choice" href="${base}?cap=${level.id}" ${chosen === level.id ? 'aria-current="page"' : ''}>${level.name}</a>`).join('')}</nav>`;
 }
 
 function selectedLevel() {
-  return levels.find(level => level.id === route.query.get('cap')) ?? activeLevel();
+  const available = studyLevels(state.plan);
+  return available.find(level => level.id === route.query.get('cap')) ?? available[0] ?? activeLevel();
 }
 
 function examLevels() {
@@ -340,7 +350,7 @@ function learnedView() {
 function progressView() {
   return `<section class="shell">
     ${pageHeading('Tiến độ học tập', 'Theo dõi hoạt động đã hoàn thành và kết quả thi thử.', crumb('/', 'Trang chủ'))}
-    <div class="progress-grid">${levels.map(level => {
+    <div class="progress-grid">${studyLevels(state.plan).map(level => {
       const summary = levelProgress(level.id);
       return `<article class="panel panel-pad progress-card"><header>${tag(level.name, level.color)}${tag(...stageFor(summary.percent))}</header>
         <h2>${summary.percent}%</h2>${progress(summary.done, summary.total)}
@@ -407,12 +417,16 @@ function mountWords(item) {
     strokeCleanup?.();
     strokeCleanup = undefined;
     const word = item.words[index];
+    const illustration = illustrationFor(word);
     container.innerHTML = `<div class="lesson-step"><span>Thẻ ${index + 1}/${item.words.length}</span>${progress(index + 1, item.words.length)}</div>
       <div class="flash-layout ${showStrokes ? 'with-strokes' : ''}"><article class="panel flashcard">
         <div class="card-tools">${sound(word.han)}${bookmark(word)}</div>
         <button class="flash-flip-button" type="button" data-card="flip" aria-pressed="false"><span aria-hidden="true">↻</span> Lật thẻ</button>
         <div class="flash-flip-layer">
-          <div class="flash-face flash-front"><div class="flash-han" lang="zh-Hans">${word.han}</div><div class="pinyin">${escape(word.pinyin)}</div></div>
+          <div class="flash-face flash-front ${illustration ? 'flash-front-illustrated' : ''}">
+            ${illustration ? `<span class="flash-illustration" role="img" aria-label="${escape(illustration.label)}" style="background-image:url('/assets/flash-${illustration.name}.webp');background-position:${illustration.x}% ${illustration.y}%"></span>` : ''}
+            <div class="flash-word"><div class="flash-han" lang="zh-Hans">${word.han}</div><div class="pinyin">${escape(word.pinyin)}</div></div>
+          </div>
           <div class="flash-face flash-back" inert aria-hidden="true">${flashDefinition(word, escape, sound)}</div>
         </div>
         <div class="flash-stroke-action"><button class="button secondary" type="button" data-card="strokes" aria-expanded="${showStrokes}">${icon('pen', 18)} ${showStrokes ? 'Đóng ô viết' : 'Thứ tự nét và cách viết'}</button></div>
@@ -696,15 +710,19 @@ function examView() {
         ${tested ? tag('Điểm cao nhất ' + state.progress['mock:' + level.id] + '%', 'green') : ''}
         ${button('Vào phòng thi ' + icon('arrow', 19), '/luyen-thi/thi-thu?cap=' + level.id)}</article>
     </div>
+    <p class="exam-references">
+      <a href="https://www.chinesetest.cn/hsk?lang=cn" target="_blank" rel="noopener noreferrer">Đề mẫu chính thức của CTI</a>
+      ${level.id === '3' ? '<a href="https://study4.com/tests/7089/new-30-hsk-3-sample-test-1/" target="_blank" rel="noopener noreferrer">Đề luyện HSK 3 trên STUDY4</a>' : ''}
+    </p>
   </section>`;
 }
 
 function libraryView() {
-  const level = selectedLevel();
+  const level = route.query.get('cap');
   return `<section class="shell">${pageHeading('Thư viện', 'Tra chữ Hán, pinyin hoặc nghĩa tiếng Việt.')}
     <div class="roadmap-extra">${button('Danh sách từ vựng đã học ' + icon('arrow', 18), '/tu-da-hoc', 'secondary')}</div>
     <div class="library-controls"><label class="search-field">${icon('search', 22)}<input id="library-search" type="search" placeholder="Tìm từ vựng" aria-label="Tìm từ vựng"></label>
-      <label><span class="visually-hidden">Cấp độ</span><select id="library-level"><option value="">Tất cả cấp độ</option>${levels.map(option => `<option value="${option.id}" ${route.query.has('cap') && option.id === level.id ? 'selected' : ''}>${option.name}</option>`).join('')}</select></label>
+      <label><span class="visually-hidden">Cấp độ</span><select id="library-level"><option value="">Tất cả cấp độ</option>${levels.map(option => `<option value="${option.id}" ${option.id === level ? 'selected' : ''}>${option.name}</option>`).join('')}</select></label>
       <label class="inline-check"><input id="saved-only" type="checkbox">Chỉ từ đã lưu</label>
     </div>
     <p class="muted results-label" id="library-count" role="status"></p><div class="word-grid" id="library-grid"></div>
@@ -719,6 +737,7 @@ function mountLibrary() {
   const savedOnly = document.querySelector('#saved-only');
   const grid = document.querySelector('#library-grid');
   const count = document.querySelector('#library-count');
+  const course = new Set(studyLevels(state.plan).map(level => level.id));
   function draw() {
     const query = normalize(input.value.trim());
     const source = savedOnly.checked ? vocabulary : allWords;
@@ -729,7 +748,7 @@ function mountLibrary() {
     grid.innerHTML = results.length ? results.map(word => `<article class="panel library-word">
       <div>${tag('HSK ' + word.level)}<span>${sound(word.han)}${bookmark(word)}</span></div>
       <h2 lang="zh-Hans">${word.han}</h2><p class="pinyin">${word.pinyin}</p><p>(${word.meaning})</p><p class="muted">${word.pos}</p>
-      <a href="/hoc-tu/${word.unitId}">${word.lesson} ${icon('chevron', 15)}</a></article>`).join('') :
+      ${course.has(word.level) ? `<a href="/hoc-tu/${word.unitId}">${word.lesson} ${icon('chevron', 15)}</a>` : ''}</article>`).join('') :
       '<div class="panel panel-pad empty">Không tìm thấy từ phù hợp.</div>';
   }
   input.addEventListener('input', draw);
@@ -947,6 +966,18 @@ function mountSpeaking(level) {
 }
 
 function updatePreview(form) {
+  const current = currentLevels.find(level => level.id === form.elements.currentLevel.value);
+  const targets = [...form.querySelectorAll('input[name="level"]')];
+  targets.forEach(target => { target.disabled = Number(target.value) < current.completed; });
+  if (targets.some(target => target.checked && target.disabled)) {
+    const next = targets.find(target => Number(target.value) > current.completed) ?? targets.find(target => !target.disabled);
+    next.checked = true;
+  }
+  const goal = form.elements.level.value;
+  const path = studyLevels({ currentLevel: current.id, level: goal }).map(level => level.name);
+  form.querySelector('#course-preview').textContent = Number(goal) === current.completed
+    ? 'Ôn tập ' + path[0]
+    : 'Bạn sẽ học ' + path.join(' → ');
   const days = Number(form.elements.days.value);
   const preview = form.querySelector('#date-preview');
   form.querySelectorAll('[data-days]').forEach(item => item.setAttribute('aria-pressed', String(Number(item.dataset.days) === days)));
@@ -996,6 +1027,10 @@ function render() {
     case '/thu-vien': view = libraryView(); mount = mountLibrary; break;
     case '/hoc-tu': case '/luyen-tu': case '/ngu-phap':
       if (!id) view = picker(kind);
+      else if (item && !studyLevels(state.plan).some(level => level.id === item.level)) {
+        go(route.section + '?cap=' + level, true);
+        return;
+      }
       else if (item && (kind !== 'grammar' || item.grammar)) {
         view = kind === 'words' ? wordView(item) : quizView(kind, item.id, item);
         mount = kind === 'words' ? () => mountWords(item) : () => mountQuiz(kind, item.id);
@@ -1129,7 +1164,7 @@ document.addEventListener('submit', async event => {
       state = await api(form.dataset.registration === 'true' ? 'register' : 'login', fields);
       go(state.plan ? localUrl(form.dataset.next) : '/muc-tieu', true);
     } else {
-      state = await api('plan', { level: fields.level, goal: fields.goal, days: Number(fields.days), minutes: Number(fields.minutes), restart: fields.restart === 'on' });
+      state = await api('plan', { level: fields.level, currentLevel: fields.currentLevel, goal: fields.goal, days: Number(fields.days), minutes: Number(fields.minutes), restart: fields.restart === 'on' });
       go('/', true);
       showToast('Đã lưu mục tiêu học tập.');
     }

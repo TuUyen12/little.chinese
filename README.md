@@ -13,7 +13,7 @@ npm start
 
 Mở [trang học](http://127.0.0.1:4173/). Tài khoản, mục tiêu, từ đã lưu và kết quả học nằm trong cơ sở dữ liệu SQLite tại `.little-data/little.sqlite`. Thay cổng bằng biến môi trường `PORT` hoặc thư mục dữ liệu bằng `LITTLE_DATA_DIR`.
 
-Sau khi đăng ký, chọn cấp HSK, mục tiêu, số ngày và thời lượng học mỗi ngày. Bộ đếm dùng ngày lịch theo giờ Việt Nam. Bạn có thể sửa mục tiêu từ trang chủ hoặc menu tài khoản.
+Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, số ngày và thời lượng học mỗi ngày. Lộ trình bắt đầu ở cấp tiếp theo. Nếu trình độ hiện tại trùng cấp mục tiêu, ứng dụng mở cấp đó để ôn tập. Bộ đếm dùng ngày lịch theo giờ Việt Nam. Bạn có thể sửa mục tiêu từ trang chủ hoặc menu tài khoản.
 
 ## Triển khai công khai
 
@@ -25,10 +25,10 @@ Render phục vụ website, GitHub lưu mã nguồn và Turso lưu tài khoản,
 
 ## Học và luyện
 
-- Từ vựng HSK 1–3 được chia thành nhóm tối đa 12 thẻ. Mỗi thẻ có chữ Hán, pinyin có dấu, từ loại, nghĩa tiếng Việt và phần xem, viết theo thứ tự nét.
+- Từ vựng HSK 1–3 được chia thành nhóm tối đa 12 thẻ. Thẻ có chữ Hán, pinyin có dấu, từ loại, nghĩa tiếng Việt và phần xem, viết theo thứ tự nét. Các từ dễ minh họa bằng đồ vật, người, thiên nhiên hoặc hành động có hình bên cạnh chữ Hán.
 - Trong **Luyện tập** hoặc **Luyện từ**, bạn có thể ghép thẻ, nghe chọn hoặc nghe gõ chữ Hán hay pinyin, nghe điền chỗ trống và dịch câu theo hai chiều. Bài dịch so đáp án với câu mẫu và các biến thể đã biên soạn.
 - **Luyện thi** hiển thị từ HSK 1 tới cấp mục tiêu. HSK 2 và HSK 3 mỗi cấp có bài luyện 14 câu và bài thi thử 16 câu, gồm từ vựng, nghe, đọc hiểu và điền từ. Đây là đề luyện ngắn do Little tự biên soạn.
-- **Danh sách các từ vựng đã học** lưu từ đã xem trong bài, ghi chú và trạng thái. Bôi đen chữ Hán để hiện nghĩa, pinyin và nút nghe. Mục từ có trong nội dung Little còn có tiếng Việt, từ loại và nút lưu. CC-CEDICT bổ sung các mục và nghĩa tiếng Anh. Có thể nhập tay các từ khác và xác nhận khi thêm trùng. Các dòng có cùng chữ Hán dùng chung trạng thái và có ghi chú riêng.
+- **Danh sách các từ vựng đã học** lưu từ đã xem trong bài, ghi chú và trạng thái. Bôi đen chữ Hán để xem nghĩa tiếng Việt, pinyin và từ loại, nghe phát âm và thêm từ. Nếu cả cụm chưa có mục riêng, hộp tra thử tách thành các từ đã biết. Có thể nhập tay từ khác và xác nhận khi thêm trùng. Các dòng có cùng chữ Hán dùng chung trạng thái và có ghi chú riêng.
 - Nút **Tải Excel** xuất toàn bộ danh sách của tài khoản với định dạng bảng, ghi chú và lựa chọn trạng thái. Các nhóm HSK 1 có chủ đề nổi bật hiển thị tên chủ đề trong mục Học từ mới và Luyện từ.
 - **Kiểm tra nhanh** chấm mỗi từ một lần trong lượt, dù từ đó xuất hiện thêm ở phần lựa chọn. Nếu thiếu đáp án phân biệt được, bài chuyển sang tự nhớ nghĩa. Chỉ những thay đổi được chọn và xác nhận mới cập nhật trạng thái.
 
@@ -36,7 +36,7 @@ Render phục vụ website, GitHub lưu mã nguồn và Turso lưu tài khoản,
 
 - Bản HSK 1 có 300 câu ví dụ và bản dịch tiếng Việt do Little biên soạn. Các mục HSK 2–3 có ví dụ ở những từ đã có câu phù hợp trong kho nội dung. Nghĩa thông dụng tham khảo CC-CEDICT. Riêng mục 爱 còn đối chiếu mục 愛 trong từ điển của Bộ Giáo dục Đài Loan. [Từ điển Bộ Giáo dục Đài Loan](https://dict.concised.moe.edu.tw/dictView.jsp?ID=39542&la=0&powerMode=0)
 - Với từng chữ, bộ tra cứu lấy từ thuộc tính kRSUnicode và bảng CJKRadicals của Unicode 17.0. Các thành phần hình chữ lấy từ trường decomposition của Make Me a Hanzi, và phần tách này chỉ mô tả hình chữ hiện đại. [Unicode Unihan](https://www.unicode.org/reports/tr38/#kRSUnicode) · [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)
-- Dữ liệu CC-CEDICT do MDBG xuất bản, kế thừa CEDICT của Paul Andrew Denisowski. Tệp `data/cedict-ts.u8.gz` là bản từ điển CC-CEDICT tải từ MDBG, giữ thông tin giấy phép trong phần đầu tệp. Tệp `public/flashcard-cedict.json` rút gọn các nghĩa tiếng Anh phù hợp với cách đọc. Hai tệp dùng giấy phép CC BY-SA 4.0. Tệp `public/flashcard-hanzi.json` rút gọn dữ liệu chữ theo LGPL-3.0-or-later và Unicode Data Files and Software License. Bản giấy phép đi kèm trong `public/assets`. [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html)
+- Dữ liệu CC-CEDICT do MDBG xuất bản, kế thừa CEDICT của Paul Andrew Denisowski. Tệp `public/flashcard-cedict.json` rút gọn các nghĩa tiếng Anh dùng trong phần tham khảo của thẻ học, theo giấy phép CC BY-SA 4.0. Tệp `public/flashcard-hanzi.json` rút gọn dữ liệu chữ theo LGPL-3.0-or-later và Unicode Data Files and Software License. Bản giấy phép đi kèm trong `public/assets`. [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html)
 - Có thể tạo lại phần dữ liệu mở bằng scripts/build-flashcard-data.mjs với thư mục chứa little-cedict.gz (bản tải CC-CEDICT V1 từ MDBG), little-mmah.txt (dictionary.txt), little-radicals.txt (CJKRadicals.txt 17.0) và little-unihan-index.txt (Unihan_IRGSources.txt 17.0 từ Unihan.zip).
 
 ## Đối chiếu nguồn HSK 1
@@ -60,9 +60,16 @@ CTI công bố ngày thi chính thức đầu tiên của HSK 3.0 là 13/12/2026
 
 Danh mục dùng các mục số 301–500 cho HSK 2 và 501–1000 cho HSK 3. Đối chiếu theo chữ Hán và số lần xuất hiện, khớp 200/200 mục HSK 2 và 500/500 mục HSK 3 trong PDF 1110 của CTI. Pinyin và từ loại theo bản chép 1219. Chuẩn năng lực GF 0025–2021 dùng danh mục khác. Little biên soạn phần nghĩa tiếng Việt và cung cấp liên kết CC-CEDICT để tra thêm. [Đề cương CTI](https://www.chinesetest.cn/syllabus) · [PDF 1110](https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf) · [Bản chép hsk-tutor.com](https://github.com/uranbekanarbaev/hsk-3.0-vocabulary-dataset)
 
+## Kho tra từ tiếng Việt
+
+Cơ sở dữ liệu lưu hai nhóm trong `dictionary_terms`. Nhóm `hsk` lấy trực tiếp từ danh mục HSK 1–3 đang dùng trên web và được ưu tiên khi tra. Nhóm `practice` lấy từ `data/practice-vocabulary.json`, gồm các mục ngoài danh mục HSK 1–3 xuất hiện trong bài luyện Little hoặc được chọn khi đối chiếu đề mẫu chính thức CTI. Một số chủ đề luyện thêm tham khảo cấu trúc bài HSK 3 công khai của STUDY4. Little viết nghĩa tiếng Việt và câu luyện riêng. [Đề mẫu HSK 3.0 của CTI](https://www.chinesetest.cn/hsk?lang=cn) · [Đề luyện HSK 3 trên STUDY4](https://study4.com/tests/7089/new-30-hsk-3-sample-test-1/)
+
+Thêm một dòng chứa chữ Hán, pinyin, từ loại, nghĩa và mã nguồn vào tệp dữ liệu. Khi ứng dụng khởi động với phiên bản mới, nó thêm mục mới và cập nhật các mục từ đã biên soạn cho cả SQLite cục bộ và Turso.
+
 ## Nội dung và tài nguyên
 
 - Phát âm dùng giọng tiếng Trung trên trình duyệt hoặc thiết bị. Phần thu âm cần quyền dùng micrô và bản thu được phát lại ngay trong trang.
 - Minh họa và dấu hiệu hình ảnh dùng ảnh tham khảo do người dùng cung cấp.
+- Minh họa từ vựng trong thẻ học là ảnh AI tạo riêng cho Little. Nét tròn và chất liệu màu nước tham khảo tranh giáo dục Nhật Bản. [Minh họa tham khảo của Irasutoya](https://www.irasutoya.com/2020/06/blog-post_136.html)
 - Dữ liệu thứ tự nét cho 655 chữ lấy từ Make Me a Hanzi qua Hanzi Writer Data, theo Arphic Public License. Giấy phép của dữ liệu và thư viện có trong `public/strokes` và `public/assets`. [Hanzi Writer Data](https://github.com/chanind/hanzi-writer-data)
 - Phông Montserrat dùng giấy phép SIL Open Font License, kèm bản giấy phép trong `public/assets`. [Montserrat](https://github.com/JulietaUla/Montserrat)
