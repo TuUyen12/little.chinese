@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!server.js
+!database.js
+!dictionary.js
+!speech-recognition.js
+!vocabulary-xlsx.js
+!writing-data.js
+!public
+!public/**
+!data
+!data/**
+**/.env*

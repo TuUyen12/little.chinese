@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { open, readFile } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import { join, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDatabase, inWriteTransaction } from './database.js';
@@ -14,6 +15,14 @@ import { levels, lessonById, wordById, goals, currentLevels, writingSets, questi
 const scryptAsync = promisify(scrypt);
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const dataDir = resolve(process.env.LITTLE_DATA_DIR || fileURLToPath(new URL('./.little-data/', import.meta.url)));
+const onRender = process.env.RENDER === 'true';
+const onNorthflank = Boolean(process.env.NF_OBJECT_ID);
+const northflankHost = onNorthflank && (process.env.NF_HOSTS_CUSTOM || process.env.NF_HOSTS)?.split(',')[0].trim();
+const configuredOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL || (northflankHost && 'https://' + northflankHost);
+const publicOrigin = configuredOrigin ? new URL(configuredOrigin).origin : null;
+if (onNorthflank && !publicOrigin?.startsWith('https://')) {
+  throw Error('Cần mở cổng HTTP công khai trên Northflank hoặc đặt PUBLIC_ORIGIN bằng địa chỉ HTTPS.');
+}
 const { client: database, sql } = await openDatabase(join(dataDir, 'little.sqlite'));
 const writeTransaction = work => inWriteTransaction(database, work);
 await database.executeMultiple(`
@@ -53,8 +62,6 @@ await database.executeMultiple(`
 await seedDictionary(database, sql);
 const secretHash = token => createHash('sha256').update(token).digest('hex');
 const sessionLength = 30 * 86400;
-const configuredOrigin = process.env.PUBLIC_ORIGIN || process.env.RENDER_EXTERNAL_URL;
-const publicOrigin = configuredOrigin ? new URL(configuredOrigin).origin : null;
 const secureCookie = publicOrigin?.startsWith('https:') ? '; Secure' : '';
 const cookie = (value, age) => `little_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secureCookie}`;
 const strokeChars = new Set(Object.values(writingSets).flat());
@@ -132,7 +139,9 @@ const emptySalt = randomBytes(16).toString('hex');
 async function authenticate(request, response, registering) {
   const now = Date.now();
   for (const [key, entry] of authAttempts) if (now >= entry.expires) authAttempts.delete(key);
-  const key = (process.env.RENDER === 'true' && request.headers['x-forwarded-for']?.split(',').at(-1)?.trim()) || request.socket.remoteAddress;
+  const forwarded = onNorthflank ? request.headers['x-envoy-external-address']
+    : onRender ? request.headers['x-forwarded-for']?.split(',').at(-1)?.trim() : undefined;
+  const key = typeof forwarded === 'string' && isIP(forwarded) ? forwarded : request.socket.remoteAddress;
   const entry = authAttempts.get(key) ?? { count: 0, expires: now + 60000 };
   if (++entry.count > 15) reject(429, 'Bạn đã thử quá nhiều lần. Vui lòng đợi một phút.');
   authAttempts.set(key, entry);
@@ -558,7 +567,7 @@ const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || (publicOrigin ? '0.0.0.0' : '127.0.0.1');
 server.listen(port, host, () => {
   console.log('Little đang chạy tại ' + (publicOrigin ?? 'http://' + host + ':' + server.address().port));
-  if (process.env.RENDER === 'true') prepareRecognizer().then(
+  if (onRender || onNorthflank || process.env.LITTLE_PRELOAD_SPEECH === 'true') prepareRecognizer().then(
     () => console.log('Mandarin recognition ready'),
     error => console.error('Could not warm Mandarin recognition:', error),
   );

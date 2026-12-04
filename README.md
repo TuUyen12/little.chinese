@@ -17,6 +17,14 @@ Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, ng�
 
 ## Triển khai công khai
 
+### Northflank Sandbox
+
+- Tạo dự án Sandbox ở vùng Asia Southeast nếu vùng này có trên tài khoản. Dùng Combined Service từ nhánh `main` với `/Dockerfile` và một cổng HTTP công khai `8080`. Chọn một instance có tối thiểu 512 MiB RAM trong hạn mức Sandbox. [Gói Sandbox](https://northflank.com/pricing) · [Triển khai từ Git](https://northflank.com/docs/v1/application/getting-started/build-and-deploy-your-code)
+- Thêm `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN` vào biến môi trường runtime để dùng cơ sở dữ liệu Little hiện có. Đặt HTTP health check tại `/health`. Northflank cấp URL HTTPS từ `NF_HOSTS`. Đặt `PUBLIC_ORIGIN` nếu dùng tên miền riêng.
+- Dockerfile tải mô hình chấm Luyện nói ở bước build. Kiểm thử Docker với cơ sở dữ liệu SQLite riêng bằng `docker build -t little-chinese .` và `docker run --rm -p 127.0.0.1:8080:8080 little-chinese`.
+
+### Render
+
 Tạo cơ sở dữ liệu libSQL trên Turso. Tạo một token đọc và ghi dành riêng cho cơ sở dữ liệu này. Tạo Web Service Node.js trên Render từ repo GitHub hoặc dùng Blueprint `render.yaml`. Cấu hình chọn gói Free, máy chủ Singapore, `npm ci --omit=dev && node speech-recognition.js` để cài thư viện và tải mô hình nhận dạng, `npm start` để chạy.
 
 Trong phần Environment của Render, đặt hai biến `TURSO_DATABASE_URL` và `TURSO_AUTH_TOKEN`. Ứng dụng tạo các bảng khi khởi động và dùng URL HTTPS của Render để bảo vệ cookie đăng nhập. Với tên miền riêng, đặt `PUBLIC_ORIGIN` bằng địa chỉ HTTPS người học sẽ truy cập. `/health` là đường dẫn kiểm tra máy chủ khởi động thành công.

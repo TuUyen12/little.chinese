@@ -5,7 +5,8 @@ import { pathToFileURL } from 'node:url';
 
 export async function openDatabase(localFile) {
   const { TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: authToken } = process.env;
-  if (Boolean(url) !== Boolean(authToken) || (process.env.RENDER === 'true' && !url)) {
+  const hosted = process.env.RENDER === 'true' || Boolean(process.env.NF_OBJECT_ID);
+  if (Boolean(url) !== Boolean(authToken) || (hosted && !url)) {
     throw Error('Cần đặt TURSO_DATABASE_URL và TURSO_AUTH_TOKEN để dùng database online.');
   }
   if (url && !/^(libsql|https):\/\//i.test(url)) throw Error('TURSO_DATABASE_URL cần dùng libsql:// hoặc https://.');
