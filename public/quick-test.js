@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { pinyinToggle, textWithPinyin } from './pinyin.js';
 
 function shuffled(values) {
   const order = [...values];
@@ -114,7 +115,7 @@ export function mountQuickTest(container, { getRows, update, escape, toast }) {
         ${entries.length ? `<ul>${entries.map(({ word, chosen, label: format }) => `<li>
           <strong>${!correct && format === 'han' ? escape(word.meaning) : wordLabel(word)}</strong>
           ${correct ? `<p>${escape(word.meaning)}</p>` : `<p class="quick-correction">Đáp án đúng là ${format === 'han' ? wordLabel(word) : escape(word.meaning)}</p>
-          <small>${format === 'recall' ? 'Bạn tự đánh dấu chưa nhớ.' : 'Bạn chọn ' + escape(chosen)}</small>`}
+          <small>${format === 'recall' ? 'Bạn tự đánh dấu chưa nhớ.' : 'Bạn chọn ' + textWithPinyin(chosen)}</small>`}
         </li>`).join('')}</ul>` : '<p class="muted">Không có từ trong nhóm này.</p>'}</article>`;
     };
     container.innerHTML = `<section class="panel result-card quick-summary">
@@ -122,6 +123,7 @@ export function mountQuickTest(container, { getRows, update, escape, toast }) {
       <strong class="quick-score">${correctCount}/${results.length}</strong>
       <p>${Math.round(100 * correctCount / results.length)}% đúng. Kết quả phản ánh câu trả lời trong lượt này.</p>
       </section>
+      ${results.some(result => !result.correct && /\p{Script=Han}/u.test(result.chosen)) ? pinyinToggle() : ''}
       <div class="quick-result-grid">${resultList('Các từ đã thuộc', true)}${resultList('Các từ chưa thuộc', false)}</div>
       ${proposals.length ? `<form class="panel panel-pad quick-proposals">
         <h3>Bạn có muốn cập nhật trạng thái?</h3>

@@ -8,6 +8,7 @@ import { exerciseCards, exerciseMode, exerciseQuestionCount, mountExercises } fr
 import { mountQuickTest } from './quick-test.js';
 import { mountWriting } from './writing.js';
 import { mountSpeaking } from './speaking.js';
+import { mountPinyin, pinyinHint, pinyinToggle, textWithPinyin } from './pinyin.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
 import { illustrationFor } from './word-illustrations.js';
 import { videoCatalog, videoLesson, videoLessonView, mountVideoLesson } from './video-lessons.js';
@@ -500,7 +501,7 @@ function practiceModeView(mode, level) {
   const unit = ['cloze', 'translate'].includes(mode.id) ? 'câu trong kho bài tập' : 'mục từ trong kho bài tập';
   return `<section class="shell lesson-shell">${pageHeading(mode.name, mode.subtitle, crumb('/luyen-tap?cap=' + level, 'Luyện tập'))}
     ${levelTabs('/luyen-tap/' + mode.id, level, levels)}<p class="course-note">${count} ${unit} HSK ${level}.</p>
-    <div id="exercise"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p></section>`;
+    ${pinyinToggle()}<div id="exercise"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p></section>`;
 }
 
 function learnedView() {
@@ -551,7 +552,7 @@ function bookmark(word) {
 
 function wordView(item) {
   return `<section class="shell flash-shell">${pageHeading(item.title, 'Học từ mới / HSK ' + item.level + (item.official ? ' / HSK 3.0' : ''), crumb('/hoc-tu?cap=' + item.level, 'Học từ mới'))}
-    <div id="flashcard"></div></section>`;
+    ${pinyinToggle()}<div id="flashcard"></div></section>`;
 }
 
 function mountWords(item) {
@@ -731,12 +732,12 @@ function quizView(kind, id, item) {
   const name = activityNames[kind];
   const back = kind === 'prep' || kind === 'mock' ? '/luyen-thi?cap=' + level : (kind === 'grammar' ? '/ngu-phap' : '/luyen-tu') + '?cap=' + level;
   const intro = item && kind === 'grammar' ? `<div class="panel panel-pad grammar-note">
-    <h2>${item.grammar.title}</h2><p>${item.grammar.explanation}</p><div class="formula">${item.grammar.pattern}</div>
-    <div class="grammar-example"><strong lang="zh-Hans">${item.grammar.example}</strong>${sound(item.grammar.example)}<p>${item.grammar.translation}</p></div>
+    <h2>${textWithPinyin(item.grammar.title)}</h2><p>${textWithPinyin(item.grammar.explanation)}</p><div class="formula">${textWithPinyin(item.grammar.pattern)}</div>
+    <div class="grammar-example"><strong lang="zh-Hans">${item.grammar.example}</strong>${sound(item.grammar.example)}${pinyinHint(item.grammar.example)}<p>${item.grammar.translation}</p></div>
   </div>` : '';
   return `<section class="shell lesson-shell">
     ${pageHeading(item?.title ?? name + ' HSK ' + level, item ? name + ' / HSK ' + level : 'Cấp độ HSK ' + level, crumb(back, kind === 'mock' ? 'Phòng thi' : name))}
-    ${intro}<div id="quiz"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p>
+    ${kind === 'grammar' || kind === 'review' ? pinyinToggle() : ''}${intro}<div id="quiz"></div><p class="lookup-tip">Bôi đen chữ Hán trong bài để tra và lưu từ.</p>
   </section>`;
 }
 
@@ -744,6 +745,8 @@ function mountQuiz(kind, id) {
   const container = document.querySelector('#quiz');
   let questions = questionsFor(kind, id);
   const timed = kind === 'mock';
+  const showHints = kind === 'grammar' || kind === 'review';
+  const studyText = value => showHints ? textWithPinyin(value) : value;
   let index = 0, selected = null, answers = [], exam = null, exposed = false, busy = false, ticking = null;
   let timerEnd = 0;
   let expired = false;
@@ -759,9 +762,9 @@ function mountQuiz(kind, id) {
       <div class="result-actions">${button('Quay về', back, 'secondary')}<button class="button primary" type="button" data-quiz="retry">Làm lại</button></div>
       <details class="answer-review"><summary>Xem đáp án</summary><ol>${result.details.map((detail, position) => {
         const q = questions[position];
-        return `<li><strong>${q.text ? '<span lang="zh-Hans">' + q.text + '</span> — ' : ''}${q.prompt}</strong><br>
-          ${q.audio ? `<span lang="zh-Hans">${escape(q.audio)}</span> ${sound(q.audio, 'Nghe lại câu hỏi')}<br>` : ''}
-          <span>Đáp án đúng: ${q.options[detail.answer]}.</span><br><span class="muted">Bạn chọn: ${detail.selected === null ? 'Chưa trả lời' : q.options[detail.selected]}.</span></li>`;
+        return `<li><strong>${q.text ? '<span lang="zh-Hans">' + q.text + '</span>' + (showHints ? pinyinHint(q.text, q.hint) : '') + ' — ' : ''}${studyText(q.prompt)}</strong><br>
+          ${q.audio ? `<span lang="zh-Hans">${escape(q.audio)}</span> ${sound(q.audio, 'Nghe lại câu hỏi')}${showHints ? pinyinHint(q.audio) : ''}<br>` : ''}
+          <span>Đáp án đúng: ${studyText(q.options[detail.answer])}.</span><br><span class="muted">Bạn chọn: ${detail.selected === null ? 'Chưa trả lời' : studyText(q.options[detail.selected])}.</span></li>`;
       }).join('')}</ol></details>
     </section>`;
     container.querySelector('h2').setAttribute('tabindex', '-1');
@@ -791,16 +794,16 @@ function mountQuiz(kind, id) {
     container.innerHTML = `<div class="lesson-step"><span>Câu ${index + 1}/${questions.length} / ${q.kind}</span>
       ${timed ? `<span class="timer">${icon('clock', 19)} <strong id="exam-timer"></strong></span>` : ''}${progress(index, questions.length)}</div>
       <article class="panel panel-pad question">
-        <h2 tabindex="-1">${q.prompt}</h2>
-        ${q.text ? `<div class="question-han" lang="zh-Hans">${q.text}</div>` : ''}
+        <h2 tabindex="-1">${studyText(q.prompt)}</h2>
+        ${q.text ? `<div class="question-han" lang="zh-Hans">${q.text}</div>${showHints && !q.hint ? pinyinHint(q.text) : ''}` : ''}
         ${q.audio ? `<div class="question-listen">${sound(q.audio, 'Nghe câu hỏi')}<span>Nghe câu hỏi</span></div>` : ''}
         ${q.hint && (!timed || q.disambiguate) ? `<p class="pinyin">${q.hint}</p>` : ''}
         ${kind === 'review' && q.word ? `<button type="button" data-quiz="mastered" class="choice status-choice" aria-pressed="${masteredWord(q.word)}">${masteredWord(q.word) ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>` : ''}
         <div class="options" aria-label="Đáp án">${q.options.map((option, number) => {
           const feedbackClass = exposed && number === q.answer ? 'correct' : exposed && selected === number ? 'wrong' : '';
-          return `<button type="button" class="option ${feedbackClass}" data-quiz="choose" data-index="${number}" aria-pressed="${number === selected}" ${exposed ? 'disabled' : ''}><span>${'ABCD'[number]}</span>${option}</button>`;
+          return `<button type="button" class="option ${feedbackClass}" data-quiz="choose" data-index="${number}" aria-pressed="${number === selected}" ${exposed ? 'disabled' : ''}><span>${'ABCD'[number]}</span>${studyText(option)}</button>`;
         }).join('')}</div>
-        <div class="question-footer"><p role="status" class="feedback ${exposed && selected !== q.answer ? 'incorrect' : ''}">${feedback}</p>
+        <div class="question-footer"><p role="status" class="feedback ${exposed && selected !== q.answer ? 'incorrect' : ''}">${studyText(feedback)}</p>
         <button class="button primary" type="button" data-quiz="step" ${selected === null ? 'disabled' : ''}>${!timed && !exposed ? 'Kiểm tra' : index + 1 === questions.length ? 'Nộp bài' : 'Câu tiếp theo'} ${icon('arrow', 18)}</button></div>
       </article>`;
     if (timed) tick();
@@ -968,14 +971,14 @@ function mountLibrary() {
 function writingView() {
   return `<section class="shell">
     ${pageHeading('Luyện viết', 'Xem thứ tự nét rồi viết theo mẫu bằng chuột hoặc ngón tay.', crumb('/luyen-tap', 'Luyện tập'))}
-    <div id="writing"></div>
+    ${pinyinToggle()}<div id="writing"></div>
   </section>`;
 }
 
 function speakingView() {
   const level = selectedPracticeLevel();
   return `<section class="shell lesson-shell">${pageHeading('Luyện nói', 'Nghe giọng Quan thoại, đọc theo và nhận điểm khớp với câu mẫu.', crumb('/luyen-tap', 'Luyện tập'))}
-    ${levelTabs('/luyen-noi', level.id, levels)}<div id="speaking"></div>
+    ${levelTabs('/luyen-noi', level.id, levels)}${pinyinToggle()}<div id="speaking"></div>
   </section>`;
 }
 
@@ -1242,6 +1245,7 @@ setInterval(() => {
 }, 15000);
 
 try {
+  mountPinyin(main, showToast);
   window.speechSynthesis?.getVoices();
   state = await api('state');
   render();

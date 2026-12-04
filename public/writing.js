@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { pinyinCharacter } from './pinyin.js';
 
 const pageSize = 24;
 const keyFor = (han, char) => 'writing-word:' + han + ':' + char;
@@ -103,9 +104,10 @@ export function mountWriting(container, { api, escape, normalize, progress, reco
   function drawCharacters() {
     term.innerHTML = `<h2 lang="zh-Hans">${escape(active.han)}</h2><p class="pinyin">${escape(active.pinyin)}</p>
       ${active.meaning ? `<p>${escape(active.meaning)}</p>` : ''}`;
-    characterSet.innerHTML = active.chars.map(value => `<button type="button" class="choice" lang="zh-Hans"
-      data-write-character="${escape(value)}" aria-pressed="${value === char}" aria-label="${escape(value)}${done(active, value) ? ', đã luyện' : ''}">
-      ${escape(value)}${done(active, value) ? icon('check', 13) : ''}</button>`).join('');
+    const glyphs = Array.from(active.han);
+    characterSet.innerHTML = active.chars.map(value => `<button type="button" class="choice"
+      data-write-character="${escape(value)}" aria-pressed="${value === char}">
+      <span lang="zh-Hans">${escape(value)}</span>${pinyinCharacter(active.han, glyphs.indexOf(value))}${done(active, value) ? icon('check', 13) + '<span class="visually-hidden">Đã luyện</span>' : ''}</button>`).join('');
   }
 
   function loadCharacter(value) {

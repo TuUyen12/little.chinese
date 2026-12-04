@@ -121,8 +121,8 @@ export function flashDefinition(word, escape, sound) {
   return `<div class="flash-definition">
     <h2>${escape(word.meaning)}</h2>
     <p class="flash-reading"><span lang="zh-Hans">${escape(word.han)}</span> <b>${escape(word.pinyin)}</b> <span>${escape(word.pos)}</span></p>
-    ${notes ? `<p class="flash-usage">${escape(notes)}</p>` : ''}
-    ${example[0] ? `<div class="flash-example"><strong lang="zh-Hans">${escape(example[0])}</strong> ${sound(example[0], 'Nghe câu ví dụ')}<p>${escape(example[1])}</p></div>` : ''}
+    ${notes ? `<p class="flash-usage">${textWithPinyin(notes)}</p>` : ''}
+    ${example[0] ? `<div class="flash-example"><strong lang="zh-Hans">${escape(example[0])}</strong> ${sound(example[0], 'Nghe câu ví dụ')}${pinyinHint(example[0])}<p>${escape(example[1])}</p></div>` : ''}
     <details class="flash-dictionary"><summary>Nghĩa tham khảo và cấu tạo chữ</summary>
       <div class="flash-dict-content">
         <div><h3>Nghĩa Anh theo CC-CEDICT</h3>
@@ -136,3 +136,4 @@ export function flashDefinition(word, escape, sound) {
   </div>`;
 }
 
+import { pinyinHint, textWithPinyin } from './pinyin.js';

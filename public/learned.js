@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 import { learnedColumnLabels } from './content.js';
 import { pronunciationFor } from './lexicon.js';
+import { pinyinCharacter } from './pinyin.js';
 
 async function lookup(term, signal) {
   const response = await fetch('/api/dictionary?lang=vi&term=' + encodeURIComponent(term), { signal });
@@ -270,9 +271,10 @@ function loadStrokes() {
 }
 
 export function mountCardStrokes(container, han, escape) {
-  const chars = [...new Set(Array.from(han).filter(char => /\p{Script=Han}/u.test(char)))];
+  const glyphs = Array.from(han);
+  const chars = [...new Set(glyphs.filter(char => /\p{Script=Han}/u.test(char)))];
   container.innerHTML = `<p class="muted">Chọn một chữ để xem nét hoặc viết theo mẫu.</p>
-    <div class="stroke-choices">${chars.map((char, index) => `<button type="button" lang="zh-Hans" class="choice" data-stroke-index="${index}" aria-pressed="${index === 0}">${escape(char)}</button>`).join('')}</div>
+    <div class="stroke-choices">${chars.map((char, index) => `<button type="button" class="choice" data-stroke-index="${index}" aria-pressed="${index === 0}"><span lang="zh-Hans">${escape(char)}</span>${pinyinCharacter(han, glyphs.indexOf(char))}</button>`).join('')}</div>
     <div class="writing-grid"><div class="card-stroke-target"></div></div>
     <p class="muted" role="status"></p>
     <div class="writing-controls"><button type="button" class="button secondary" data-stroke-action="animate" disabled>Xem thứ tự nét</button><button type="button" class="button primary" data-stroke-action="quiz" disabled>Viết theo mẫu</button></div>`;
