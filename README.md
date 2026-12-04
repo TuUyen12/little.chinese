@@ -17,6 +17,14 @@ Sau khi đăng ký, chọn trình độ hiện tại, cấp HSK mục tiêu, ng�
 
 ## Triển khai công khai
 
+### Trang chủ trên Cloudflare Pages
+
+Pages phục vụ trang giới thiệu công khai từ HTML, CSS và ảnh tĩnh. Các liên kết học và đăng nhập mở ứng dụng tại `https://little-chinese.onrender.com`. Render xử lý đăng nhập và các chức năng học, kết nối với Turso bằng cấu hình hiện có.
+
+- Kết nối Pages với repo GitHub này, chọn nhánh `main` và để nguyên thư mục gốc. Chọn `None` cho Framework preset, đặt Build command là `npm run build:pages` và Build output directory là `dist/cloudflare-pages`.
+- Đặt biến môi trường build `SKIP_DEPENDENCY_INSTALL` thành `1`. Bản trang chủ chỉ cần Node.js để dựng HTML và sao chép tài nguyên. Dùng bản build này nếu tải thư mục trực tiếp lên Pages.
+- Chạy `npm run build:pages` để chuẩn bị bản trang chủ trên máy. Mã dựng trang dùng lại giao diện trang giới thiệu của ứng dụng.
+
 ### Northflank Sandbox
 
 - Tạo dự án Sandbox ở vùng Asia Southeast nếu vùng này có trên tài khoản. Dùng Combined Service từ nhánh `main` với `/Dockerfile` và một cổng HTTP công khai `8080`. Chọn một instance có tối thiểu 512 MiB RAM trong hạn mức Sandbox. [Gói Sandbox](https://northflank.com/pricing) · [Triển khai từ Git](https://northflank.com/docs/v1/application/getting-started/build-and-deploy-your-code)

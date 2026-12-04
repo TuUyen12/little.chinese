@@ -7,6 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "build:pages": "node scripts/build-cloudflare-pages.mjs",
     "start": "node server.js"
   },
   "dependencies": {

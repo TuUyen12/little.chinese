@@ -483,7 +483,7 @@ async function api(request, response, path, params) {
 function staticFile(path) {
   if (path === '/favicon.ico') return null;
   if (path === '/pinyin-engine.js') return fileURLToPath(import.meta.resolve('pinyin-pro/dist/index.js'));
-  if (['/styles.css', '/app.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
+  if (['/styles.css', '/app.js', '/site-layout.js', '/site-menu.js', '/content.js', '/icons.js', '/hsk1.js', '/hsk23.js', '/exam-hsk23.js', '/learned.js', '/exercises.js', '/lexicon.js', '/word-illustrations.js',
     '/quick-test.js', '/flashcard-details.js', '/flashcard-examples.js', '/flashcard-cedict.json', '/flashcard-hanzi.json', '/video-lessons.js', '/video-dialogues.js',
     '/writing.js', '/speaking.js', '/pinyin.js', '/exam-practice.js', '/exercise-sentences.js', '/exercise-hsk2-extra.js', '/exercise-hsk3-extra.js', '/grammar-lessons.js'].includes(path)) {
     return join(root, path.slice(1));
