@@ -1,7 +1,7 @@
 import { courseLessons, studyWords, sentenceBank } from './content.js';
 import { icon } from './icons.js';
 import { pronunciationFor } from './lexicon.js';
-import { pinyinHint, textWithPinyin } from './pinyin.js';
+import { hanWithPinyin, textWithPinyin } from './pinyin.js';
 
 const modes = [
   { id: 'pairs', name: 'Nối từ', subtitle: 'Lật và ghép thẻ chữ Hán với thẻ nghĩa.', icon: 'cards' },
@@ -144,7 +144,7 @@ export function mountExercises({ container, mode, level, getRows, update, escape
     if (!eligible.length) return '';
     return `<div class="mastery-list">${eligible.map(word => {
       const mastered = getRows().some(row => row.han === word.han && row.mastered);
-      return `<button type="button" class="choice" data-exercise-master="${word.id}" aria-pressed="${mastered}"><span class="pinyin-inline"><span lang="zh-Hans">${escape(word.han)}</span>${pinyinHint(word.han, word.pinyin)}</span> ${mastered ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>`;
+      return `<button type="button" class="choice" data-exercise-master="${word.id}" aria-pressed="${mastered}">${hanWithPinyin(word.han, word.pinyin)} ${mastered ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>`;
     }).join('')}</div>`;
   }
 
@@ -161,7 +161,7 @@ export function mountExercises({ container, mode, level, getRows, update, escape
 
   function startPairs(words) {
     const cards = shuffle(words.flatMap((word, group) => [
-      { label: word.han, kind: 'Từ', group, pinyin: word.pinyin, hint: ambiguousHan.has(word.han) ? word.pinyin + ' · ' + word.pos : '' },
+      { label: word.han, kind: 'Từ', group, pinyin: word.pinyin, pos: ambiguousHan.has(word.han) ? word.pos : '' },
       { label: word.meaning, kind: 'Nghĩa', group },
     ]));
     const found = new Set();
@@ -177,8 +177,8 @@ export function mountExercises({ container, mode, level, getRows, update, escape
           const correct = found.has(card.group);
           const visible = opened.includes(index) || correct;
           return `<button type="button" class="match-card" data-pair="${index}" aria-pressed="${visible}" ${correct ? 'disabled' : ''}>
-            <span ${card.kind === 'Từ' && visible ? 'lang="zh-Hans"' : ''}>${escape(visible ? card.label : 'Lật thẻ ' + card.kind.toLowerCase())}</span>
-            ${visible && card.hint ? `<small>${escape(card.hint)}</small>` : visible && card.pinyin ? pinyinHint(card.label, card.pinyin) : ''}</button>`;
+            ${visible && card.kind === 'Từ' ? hanWithPinyin(card.label, card.pinyin) : `<span>${escape(visible ? card.label : 'Lật thẻ ' + card.kind.toLowerCase())}</span>`}
+            ${visible && card.pos ? `<small><span class="pinyin-line-when-off">${escape(card.pinyin)} · </span>${escape(card.pos)}</small>` : ''}</button>`;
         }).join('')}</div>
         <p role="status" class="exercise-feedback">${message}</p>
         ${found.size === words.length ? mastery(words) : ''}
@@ -261,11 +261,11 @@ export function mountExercises({ container, mode, level, getRows, update, escape
       panel.innerHTML = `<div class="lesson-step"><span>Câu ${position + 1}/${words.length}</span><progress value="${position}" max="${words.length}" aria-label="Tiến độ luyện tập"></progress></div>
         <article class="panel panel-pad question">
           <h2 tabindex="-1">${prompt}</h2>
-          ${text ? `<p class="exercise-prompt" ${format !== 'vi-zh' ? 'lang="zh-Hans"' : ''}>${escape(text)}</p>${format !== 'vi-zh' ? pinyinHint(text) : ''}` : ''}
+          ${text ? `<p class="exercise-prompt">${format === 'vi-zh' ? escape(text) : hanWithPinyin(text)}</p>` : ''}
           ${listening ? `<div class="exercise-audio">${sound(audio, 'Phát âm thanh')}<span>Phát âm thanh</span></div>` : ''}
           ${needsClue ? `<p class="muted">Gợi ý nghĩa để phân biệt từ đồng âm là ${escape(word.meaning)}</p>` : ''}
           <form class="exercise-response">
-            ${mode === 'listen-choice' ? `<div class="options">${options.map((option, index) => `<button type="button" class="option" data-choice="${index}" aria-pressed="false"><span>${'ABCD'[index]}</span><span><b ${format === 'han' ? 'lang="zh-Hans"' : 'lang="zh-Latn-pinyin"'}>${escape(label(option))}</b>${format === 'han' ? pinyinHint(option.han, option.pinyin) : ''}</span></button>`).join('')}</div>` :
+            ${mode === 'listen-choice' ? `<div class="options">${options.map((option, index) => `<button type="button" class="option" data-choice="${index}" aria-pressed="false"><span>${'ABCD'[index]}</span><b ${format === 'han' ? 'lang="zh-Hans"' : 'lang="zh-Latn-pinyin"'}>${format === 'han' ? hanWithPinyin(option.han, option.pinyin) : escape(label(option))}</b></button>`).join('')}</div>` :
               `<label>Đáp án của bạn<input name="answer" autocomplete="off" maxlength="250" required placeholder="${mode === 'listen-write' && format === 'pinyin' ? 'Pinyin có dấu, ví dụ nǐ hoặc ni3' : 'Nhập đáp án'}"></label>`}
             <p class="exercise-feedback" role="status"></p>
             <button class="button primary" type="submit" ${mode === 'listen-choice' ? 'disabled' : ''}>Kiểm tra</button>

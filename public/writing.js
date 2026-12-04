@@ -107,7 +107,7 @@ export function mountWriting(container, { api, escape, normalize, progress, reco
     const glyphs = Array.from(active.han);
     characterSet.innerHTML = active.chars.map(value => `<button type="button" class="choice"
       data-write-character="${escape(value)}" aria-pressed="${value === char}">
-      <span lang="zh-Hans">${escape(value)}</span>${pinyinCharacter(active.han, glyphs.indexOf(value))}${done(active, value) ? icon('check', 13) + '<span class="visually-hidden">Đã luyện</span>' : ''}</button>`).join('');
+      ${pinyinCharacter(active.han, glyphs.indexOf(value))}${done(active, value) ? icon('check', 13) + '<span class="visually-hidden">Đã luyện</span>' : ''}</button>`).join('');
   }
 
   function loadCharacter(value) {

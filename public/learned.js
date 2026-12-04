@@ -167,10 +167,14 @@ export function mountLookup({ escape, getRows, update, toast, sound, savePrompt 
 
   async function renderSelection() {
     const selection = getSelection();
-    const text = selection?.toString().trim();
     const origin = selection?.anchorNode?.parentElement;
-    if (!text || !selection.rangeCount || Array.from(text).length > 45 || !/\p{Script=Han}/u.test(text) || !origin?.closest('[data-lookup]')) return;
+    if (!selection?.rangeCount || selection.isCollapsed || !origin?.closest('[data-lookup]')) return;
     const range = selection.getRangeAt(0).cloneRange();
+    const fragment = range.cloneContents();
+    const annotations = fragment.querySelectorAll('rt');
+    annotations.forEach(note => note.remove());
+    const text = (annotations.length ? fragment.textContent : selection.toString()).trim();
+    if (!text || Array.from(text).length > 45 || !/\p{Script=Han}/u.test(text)) return;
     if (previousSelection?.startContainer === range.startContainer && previousSelection.startOffset === range.startOffset &&
         previousSelection.endContainer === range.endContainer && previousSelection.endOffset === range.endOffset) return;
     const rect = range.getBoundingClientRect();
@@ -270,11 +274,11 @@ function loadStrokes() {
   return strokeData;
 }
 
-export function mountCardStrokes(container, han, escape) {
+export function mountCardStrokes(container, han) {
   const glyphs = Array.from(han);
   const chars = [...new Set(glyphs.filter(char => /\p{Script=Han}/u.test(char)))];
   container.innerHTML = `<p class="muted">Chọn một chữ để xem nét hoặc viết theo mẫu.</p>
-    <div class="stroke-choices">${chars.map((char, index) => `<button type="button" class="choice" data-stroke-index="${index}" aria-pressed="${index === 0}"><span lang="zh-Hans">${escape(char)}</span>${pinyinCharacter(han, glyphs.indexOf(char))}</button>`).join('')}</div>
+    <div class="stroke-choices">${chars.map((char, index) => `<button type="button" class="choice" data-stroke-index="${index}" aria-pressed="${index === 0}">${pinyinCharacter(han, glyphs.indexOf(char))}</button>`).join('')}</div>
     <div class="writing-grid"><div class="card-stroke-target"></div></div>
     <p class="muted" role="status"></p>
     <div class="writing-controls"><button type="button" class="button secondary" data-stroke-action="animate" disabled>Xem thứ tự nét</button><button type="button" class="button primary" data-stroke-action="quiz" disabled>Viết theo mẫu</button></div>`;

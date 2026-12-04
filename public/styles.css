@@ -784,11 +784,26 @@ progress::-moz-progress-bar { border-radius: 20px; background: #c96018; }
 .pinyin { font-size: 1.18rem; color: #94470f; font-weight: 710; }
 .pinyin-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; margin: 4px 0 10px; padding: 5px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fffaf3; color: #713b15; font-size: .9rem; font-weight: 650; cursor: pointer; }
 .pinyin-toggle input { width: 17px; height: 17px; min-height: 0; margin: 0; accent-color: var(--action); cursor: pointer; }
-.pinyin-hint { display: none; }
-[data-show-pinyin] .pinyin-hint:not(:empty) { display: block; font-size: var(--pinyin-size, .9rem); line-height: 1.45; font-weight: 600; color: #8a491e; overflow-wrap: anywhere; }
-[data-show-pinyin] .pinyin-inline { display: inline-block; max-width: 100%; vertical-align: top; }
-.speaking-card h2 + .pinyin-hint { --pinyin-size: clamp(.95rem, 2.5vw, 1.2rem); margin-block: 6px; }
-.character-set .choice:has(.pinyin-hint), .stroke-choices .choice:has(.pinyin-hint) { display: inline-grid; justify-items: center; height: auto; min-height: 46px; gap: 2px; padding: 4px 5px; }
+.annotated-han ruby { ruby-position: under; ruby-align: center; }
+.annotated-han rt { display: none; }
+.pinyin-when-on, [data-show-pinyin] .pinyin-line-when-off { display: none; }
+[data-show-pinyin] .pinyin-when-on { display: block; }
+[data-show-pinyin] .annotated-han rt {
+  display: ruby-text;
+  font-family: Montserrat, system-ui, sans-serif;
+  font-size: clamp(.7rem, .52em, 1.05rem);
+  font-weight: 650;
+  line-height: 1.4;
+  color: #8a491e;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-show-pinyin] .character-set .choice, [data-show-pinyin] .stroke-choices .choice { height: auto; min-height: 46px; padding: 4px 7px; }
+@supports not (ruby-position: under) {
+  [data-show-pinyin] .annotated-han ruby { display: inline-grid; justify-items: center; vertical-align: top; }
+  [data-show-pinyin] .annotated-han rt { display: block; }
+}
 .card-tools { position: absolute; top: 12px; right: 15px; display: flex; gap: 7px; }
 .sound, .bookmark { color: #94470f; background: #fff1e3; }
 .bookmark[aria-pressed="true"] { background: #ffd9b5; }

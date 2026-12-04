@@ -1,5 +1,6 @@
 import { practiceExampleFor, vocabulary, wordById } from './content.js';
 import { flashExamples } from './flashcard-examples.js';
+import { hanWithPinyin, textWithPinyin } from './pinyin.js';
 
 const cedictSource = 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict';
 const radicalSource = 'https://www.unicode.org/reports/tr38/#kRSUnicode';
@@ -122,7 +123,7 @@ export function flashDefinition(word, escape, sound) {
     <h2>${escape(word.meaning)}</h2>
     <p class="flash-reading"><span lang="zh-Hans">${escape(word.han)}</span> <b>${escape(word.pinyin)}</b> <span>${escape(word.pos)}</span></p>
     ${notes ? `<p class="flash-usage">${textWithPinyin(notes)}</p>` : ''}
-    ${example[0] ? `<div class="flash-example"><strong lang="zh-Hans">${escape(example[0])}</strong> ${sound(example[0], 'Nghe câu ví dụ')}${pinyinHint(example[0])}<p>${escape(example[1])}</p></div>` : ''}
+    ${example[0] ? `<div class="flash-example"><strong>${hanWithPinyin(example[0])}</strong> ${sound(example[0], 'Nghe câu ví dụ')}<p>${escape(example[1])}</p></div>` : ''}
     <details class="flash-dictionary"><summary>Nghĩa tham khảo và cấu tạo chữ</summary>
       <div class="flash-dict-content">
         <div><h3>Nghĩa Anh theo CC-CEDICT</h3>
@@ -135,5 +136,3 @@ export function flashDefinition(word, escape, sound) {
     </details>
   </div>`;
 }
-
-import { pinyinHint, textWithPinyin } from './pinyin.js';

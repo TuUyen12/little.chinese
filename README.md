@@ -70,7 +70,7 @@ Thêm một dòng chứa chữ Hán, pinyin, từ loại, nghĩa và mã nguồn
 
 ## Nội dung và tài nguyên
 
-- Ô **Hiện pinyin** lưu lựa chọn trên trình duyệt. Các câu chữ Hán dùng pinyin có sẵn trong nội dung hoặc dùng cách đọc theo ngữ cảnh từ [pinyin-pro](https://pinyin-pro.cn/en/use/pinyin.html). Luyện thi và Thi thử dùng cách hiển thị của đề.
+- Ô **Hiện pinyin** đặt phiên âm ngay dưới từng chữ Hán và lưu lựa chọn trên trình duyệt. Các câu dùng pinyin có sẵn trong nội dung hoặc dùng cách đọc theo ngữ cảnh từ [pinyin-pro](https://pinyin-pro.cn/en/use/pinyin.html). Luyện thi và Thi thử dùng cách hiển thị của đề.
 - Câu mẫu Luyện nói dùng giọng nữ Quan thoại `zf_001` của Kokoro v1.1-zh. Trang có chế độ nghe chậm và phát lại bản thu. Khi người học cấp quyền micrô và thu âm, máy chủ nhận dạng câu bằng Zipformer rồi chấm mức độ khớp theo chữ Hán. Máy chủ chỉ xử lý âm thanh cho lượt chấm. [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) · [Mô hình Zipformer](https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-ctc-small-zh-int8-2025-07-16)
 - Máy chủ tải mô hình nhận dạng vào `.little-data/speech-model` theo mặc định. Có thể đặt `LITTLE_SPEECH_MODEL_DIR` để dùng thư mục khác. Tạo lại gói âm thanh sau khi sửa kho câu bằng `node scripts/build-speaking-audio.mjs <thư-mục-mô-hình-Kokoro> [đường-dẫn-FFmpeg]`.
 - Biểu tượng điều hướng và thẻ giới thiệu tính năng lấy từ ảnh tham khảo do người dùng cung cấp. Ảnh gấu trúc đọc sách ở trang đầu được tạo bằng công cụ ImageGen và lưu tại `public/assets/reading-panda.webp`.

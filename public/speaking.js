@@ -1,6 +1,6 @@
 import { sentenceBank } from './content.js';
 import { icon } from './icons.js';
-import { pinyinHint } from './pinyin.js';
+import { hanWithPinyin } from './pinyin.js';
 
 const roundSize = 8;
 const recordingLimit = 18_000;
@@ -22,11 +22,11 @@ function resultView(result, escape) {
   const labels = { match: 'Khớp', missing: 'Thiếu', different: 'Khác câu mẫu' };
   return `<h3>${result.score}<small>/100</small></h3>
     <p class="muted">Khớp ${result.matched}/${result.total} chữ trong câu mẫu</p>
-    <div class="speech-transcript"><strong>Hệ thống nghe được</strong> <span lang="zh-Hans">${escape(result.transcript)}</span></div>${pinyinHint(result.transcript)}
+    <div class="speech-transcript"><strong>Hệ thống nghe được</strong> ${hanWithPinyin(result.transcript)}</div>
     <ul class="speech-words" aria-label="Đối chiếu từng từ">${result.words.map(word => `
-      <li class="speech-word speech-word-${word.status}"><b lang="zh-Hans">${escape(word.expected)}</b>${pinyinHint(word.expected)}
-        <span>${labels[word.status]}${word.status === 'different' && word.heard ? ` <span lang="zh-Hans">(${escape(word.heard)})</span>${pinyinHint(word.heard)}` : ''}</span></li>`).join('')}</ul>
-    ${result.extra ? `<p>Nghe thêm <b lang="zh-Hans">${escape(result.extra)}</b>${pinyinHint(result.extra)}</p>` : ''}
+      <li class="speech-word speech-word-${word.status}"><b>${hanWithPinyin(word.expected)}</b>
+        <span>${labels[word.status]}${word.status === 'different' && word.heard ? ` (${hanWithPinyin(word.heard)})` : ''}</span></li>`).join('')}</ul>
+    ${result.extra ? `<p>Nghe thêm <b>${hanWithPinyin(result.extra)}</b></p>` : ''}
     <p class="muted">Điểm dựa trên mức khớp của bản nhận dạng với câu mẫu.</p>`;
 }
 
@@ -59,7 +59,7 @@ export function mountSpeaking(container, { level, escape, saveProgress, showToas
       </label><p class="muted">${bank.length} câu mẫu HSK ${level}</p></div>
       <article class="panel panel-pad speaking-card">
       <span class="muted">Câu ${index + 1}/${prompts.length} trong nhóm</span>
-      <h2 lang="zh-Hans">${escape(sample.text)}</h2>${pinyinHint(sample.text)}<p>${escape(sample.vietnamese)}</p>
+      <h2>${hanWithPinyin(sample.text)}</h2><p>${escape(sample.vietnamese)}</p>
       <div class="speaking-controls">
         <button type="button" data-speech="listen" class="button secondary">${icon('volume', 20)} Nghe mẫu</button>
         <button type="button" data-speech="slow" class="button secondary">Nghe chậm</button>

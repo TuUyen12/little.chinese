@@ -1,6 +1,6 @@
 import { icon } from './icons.js';
 import { dialogueVideos } from './video-dialogues.js';
-import { pinyinHint, pinyinToggle } from './pinyin.js';
+import { hanWithPinyin, pinyinToggle } from './pinyin.js';
 
 const route = '/hoc-qua-video';
 const levels = [
@@ -70,12 +70,12 @@ function practiceView(lesson, escape) {
     <p>${escape(prompt)}</p>
     ${pinyinToggle()}
     <div class="video-practice-prompt">
-      <div><p lang="zh-Hans" data-lookup>${escape(lesson.captions[question][2])}</p>${pinyinHint(lesson.captions[question][2], lesson.captions[question][3])}</div>
+      <p data-lookup>${hanWithPinyin(lesson.captions[question][2], lesson.captions[question][3])}</p>
       <button type="button" class="button secondary" data-video-replay="${question}">${icon('volume', 18)} Nghe câu hỏi</button>
     </div>
     <div class="video-practice-options" role="group" aria-label="Các câu trả lời">
       ${options.map(index => `<button type="button" class="choice" data-video-answer="${index}" aria-pressed="false">
-        <span lang="zh-Hans">${escape(lesson.captions[index][2])}</span><small>${escape(lesson.captions[index][3])}</small>
+        ${hanWithPinyin(lesson.captions[index][2], lesson.captions[index][3])}<small class="pinyin-line-when-off">${escape(lesson.captions[index][3])}</small>
       </button>`).join('')}
     </div>
     <p class="video-practice-feedback" data-video-feedback role="status"></p>

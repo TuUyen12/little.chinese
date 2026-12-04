@@ -8,7 +8,7 @@ import { exerciseCards, exerciseMode, exerciseQuestionCount, mountExercises } fr
 import { mountQuickTest } from './quick-test.js';
 import { mountWriting } from './writing.js';
 import { mountSpeaking } from './speaking.js';
-import { mountPinyin, pinyinHint, pinyinToggle, textWithPinyin } from './pinyin.js';
+import { hanWithPinyin, mountPinyin, pinyinToggle, textWithPinyin } from './pinyin.js';
 import { flashDefinition, loadFlashDictionary } from './flashcard-details.js';
 import { illustrationFor } from './word-illustrations.js';
 import { videoCatalog, videoLesson, videoLessonView, mountVideoLesson } from './video-lessons.js';
@@ -620,7 +620,7 @@ function mountWords(item) {
     showFace();
     if (showStrokes) {
       const panel = sidePanel ? '#flash-strokes-side' : '.flash-strokes-content';
-      strokeCleanup = mountCardStrokes(container.querySelector(panel), word.han, escape);
+      strokeCleanup = mountCardStrokes(container.querySelector(panel), word.han);
     }
   }
 
@@ -648,7 +648,7 @@ function mountWords(item) {
       backHasStrokes = true;
       showFace();
       if (showStrokes && !strokeCleanup) {
-        strokeCleanup = mountCardStrokes(container.querySelector('.flash-strokes-content'), item.words[index].han, escape);
+        strokeCleanup = mountCardStrokes(container.querySelector('.flash-strokes-content'), item.words[index].han);
       }
       return;
     }
@@ -733,7 +733,7 @@ function quizView(kind, id, item) {
   const back = kind === 'prep' || kind === 'mock' ? '/luyen-thi?cap=' + level : (kind === 'grammar' ? '/ngu-phap' : '/luyen-tu') + '?cap=' + level;
   const intro = item && kind === 'grammar' ? `<div class="panel panel-pad grammar-note">
     <h2>${textWithPinyin(item.grammar.title)}</h2><p>${textWithPinyin(item.grammar.explanation)}</p><div class="formula">${textWithPinyin(item.grammar.pattern)}</div>
-    <div class="grammar-example"><strong lang="zh-Hans">${item.grammar.example}</strong>${sound(item.grammar.example)}${pinyinHint(item.grammar.example)}<p>${item.grammar.translation}</p></div>
+    <div class="grammar-example"><strong>${hanWithPinyin(item.grammar.example)}</strong>${sound(item.grammar.example)}<p>${item.grammar.translation}</p></div>
   </div>` : '';
   return `<section class="shell lesson-shell">
     ${pageHeading(item?.title ?? name + ' HSK ' + level, item ? name + ' / HSK ' + level : 'Cấp độ HSK ' + level, crumb(back, kind === 'mock' ? 'Phòng thi' : name))}
@@ -747,6 +747,7 @@ function mountQuiz(kind, id) {
   const timed = kind === 'mock';
   const showHints = kind === 'grammar' || kind === 'review';
   const studyText = value => showHints ? textWithPinyin(value) : value;
+  const quizHan = (value, reading) => showHints ? hanWithPinyin(value, reading) : `<span lang="zh-Hans">${escape(value)}</span>`;
   let index = 0, selected = null, answers = [], exam = null, exposed = false, busy = false, ticking = null;
   let timerEnd = 0;
   let expired = false;
@@ -762,8 +763,8 @@ function mountQuiz(kind, id) {
       <div class="result-actions">${button('Quay về', back, 'secondary')}<button class="button primary" type="button" data-quiz="retry">Làm lại</button></div>
       <details class="answer-review"><summary>Xem đáp án</summary><ol>${result.details.map((detail, position) => {
         const q = questions[position];
-        return `<li><strong>${q.text ? '<span lang="zh-Hans">' + q.text + '</span>' + (showHints ? pinyinHint(q.text, q.hint) : '') + ' — ' : ''}${studyText(q.prompt)}</strong><br>
-          ${q.audio ? `<span lang="zh-Hans">${escape(q.audio)}</span> ${sound(q.audio, 'Nghe lại câu hỏi')}${showHints ? pinyinHint(q.audio) : ''}<br>` : ''}
+        return `<li><strong>${q.text ? quizHan(q.text, q.word?.pinyin) + ' — ' : ''}${studyText(q.prompt)}</strong><br>
+          ${q.audio ? `${quizHan(q.audio)} ${sound(q.audio, 'Nghe lại câu hỏi')}<br>` : ''}
           <span>Đáp án đúng: ${studyText(q.options[detail.answer])}.</span><br><span class="muted">Bạn chọn: ${detail.selected === null ? 'Chưa trả lời' : studyText(q.options[detail.selected])}.</span></li>`;
       }).join('')}</ol></details>
     </section>`;
@@ -795,9 +796,10 @@ function mountQuiz(kind, id) {
       ${timed ? `<span class="timer">${icon('clock', 19)} <strong id="exam-timer"></strong></span>` : ''}${progress(index, questions.length)}</div>
       <article class="panel panel-pad question">
         <h2 tabindex="-1">${studyText(q.prompt)}</h2>
-        ${q.text ? `<div class="question-han" lang="zh-Hans">${q.text}</div>${showHints && !q.hint ? pinyinHint(q.text) : ''}` : ''}
+        ${q.text ? `<div class="question-han" lang="zh-Hans">${showHints ? quizHan(q.text, q.word?.pinyin) : q.text}</div>` : ''}
         ${q.audio ? `<div class="question-listen">${sound(q.audio, 'Nghe câu hỏi')}<span>Nghe câu hỏi</span></div>` : ''}
-        ${q.hint && (!timed || q.disambiguate) ? `<p class="pinyin">${q.hint}</p>` : ''}
+        ${q.hint && (!timed || q.disambiguate) ? `<p class="pinyin${showHints ? ' pinyin-line-when-off' : ''}">${q.hint}</p>` : ''}
+        ${showHints && q.disambiguate ? `<p class="pinyin-when-on muted">${escape(q.word?.pos)}</p>` : ''}
         ${kind === 'review' && q.word ? `<button type="button" data-quiz="mastered" class="choice status-choice" aria-pressed="${masteredWord(q.word)}">${masteredWord(q.word) ? 'Đã thuộc' : 'Đánh dấu đã thuộc'}</button>` : ''}
         <div class="options" aria-label="Đáp án">${q.options.map((option, number) => {
           const feedbackClass = exposed && number === q.answer ? 'correct' : exposed && selected === number ? 'wrong' : '';

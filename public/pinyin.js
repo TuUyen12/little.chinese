@@ -5,13 +5,13 @@ const escape = text => String(text ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const segmenter = globalThis.Intl?.Segmenter && new Intl.Segmenter('zh-CN', { granularity: 'word' });
 const wordReadings = new Map(Object.entries({
-  包子: 'bāozi', 早上: 'zǎoshang', 晚上: 'wǎnshang', 名字: 'míngzi', 时候: 'shíhou', 朋友: 'péngyou',
-  这儿: 'zhèr', 那儿: 'nàr', 哪儿: 'nǎr', 一点儿: 'yìdiǎnr', 好玩儿: 'hǎowánr',
-  面条儿: 'miàntiáor', 玩儿: 'wánr', 打电话: 'dǎ diànhuà',
-  一个: 'yí ge', 两个: 'liǎng ge', 这本书: 'zhè běn shū', 那本书: 'nà běn shū',
+  包子: ['bāo', 'zi'], 早上: ['zǎo', 'shang'], 晚上: ['wǎn', 'shang'], 名字: ['míng', 'zi'],
+  时候: ['shí', 'hou'], 朋友: ['péng', 'you'], 这儿: ['zhè', 'r'], 那儿: ['nà', 'r'], 哪儿: ['nǎ', 'r'],
+  一点儿: ['yì', 'diǎn', 'r'], 好玩儿: ['hǎo', 'wán', 'r'], 面条儿: ['miàn', 'tiáo', 'r'], 玩儿: ['wán', 'r'],
+  一个: ['yí', 'ge'], 两个: ['liǎng', 'ge'],
 }));
-const phraseBoundary = /^(?:[我你他她它]们?|[这那很不没])(?=[的在是想要有会能去喝看买做来家好快慢大难])/u;
 const complementVerbs = /[说唱跑游写睡聊看做]/u;
+const plain = reading => reading.normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC');
 
 let enabled = false;
 try { enabled = localStorage.getItem(preferenceKey) === 'true'; } catch {}
@@ -20,43 +20,68 @@ export function pinyinToggle() {
   return `<label class="pinyin-toggle"><input type="checkbox" data-pinyin-toggle ${enabled ? 'checked' : ''}> Hiện pinyin</label>`;
 }
 
-export function pinyinHint(text, reading) {
-  if (!han.test(text ?? '')) return '';
-  return `<span class="pinyin-hint" lang="zh-Latn-pinyin"${reading ? '' : ` data-pinyin-source="${escape(text)}"`}>${escape(reading)}</span>`;
+function annotation(text, source, attributes = '') {
+  return `<span class="annotated-han" lang="zh-Hans" data-pinyin-source="${escape(source)}"${attributes}>${escape(text)}</span>`;
+}
+
+export function hanWithPinyin(text, reading) {
+  if (!han.test(text ?? '')) return escape(text);
+  return annotation(text, text, reading ? ` data-pinyin-reading="${escape(reading)}"` : '');
 }
 
 export function pinyinCharacter(word, index) {
-  return `<span class="pinyin-hint" lang="zh-Latn-pinyin" data-pinyin-source="${escape(word)}" data-pinyin-character="${index}"></span>`;
+  const char = Array.from(word)[index];
+  return char ? annotation(char, word, ` data-pinyin-character="${index}"`) : '';
 }
 
 export function textWithPinyin(text) {
   return String(text ?? '').split(hanRuns).map((part, index) => index % 2
-    ? `<span class="pinyin-inline"><span lang="zh-Hans">${escape(part)}</span>${pinyinHint(part)}</span>`
+    ? hanWithPinyin(part)
     : escape(part)).join('');
 }
 
-export function formatPinyin(text, convert) {
-  const syllables = convert(text, { type: 'all' });
-  let offset = 0;
-  const words = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
-  return words.map(word => {
-    const end = offset + Array.from(word).length;
-    const group = syllables.slice(offset, end);
-    offset = end;
-    if (/^\s+$/u.test(word)) return '';
-    if (/^_+$/u.test(word)) return word;
-    const boundary = word.match(phraseBoundary)?.[0].length;
-    const spoken = group.map((char, index) => {
-      const value = char.pinyin || char.origin;
-      const previous = syllables[end - group.length + index - 1]?.origin ?? '';
-      if (char.origin === '得' && complementVerbs.test(previous)) return (index ? ' ' : '') + 'de';
-      if (index === boundary || (index > 0 && char.origin === '了' && value === 'le')) return ' ' + value;
-      return index > 0 && char.isZh && /^[aeo]/u.test(value.normalize('NFD')) ? '’' + value : value;
-    }).join('');
-    return wordReadings.get(word) ?? spoken;
-  }).filter(Boolean).join(' ').replace(/[，。！？、；：]/gu, char =>
-    ({ '，': ',', '。': '.', '！': '!', '？': '?', '、': ',', '；': ';', '：': ':' })[char])
-    .replace(/\s+([,.!?;:])/gu, '$1');
+function alignReading(hanzi, reading) {
+  const joined = reading.split('/')[0].toLowerCase().normalize('NFC').replace(/[^\p{Script=Latin}]/gu, '');
+  const target = plain(joined);
+  const failed = new Set();
+
+  function align(index, offset) {
+    if (index === hanzi.length) return offset === target.length ? [] : null;
+    const key = `${index}:${offset}`;
+    if (failed.has(key)) return null;
+    const { origin, pinyin, polyphonic } = hanzi[index];
+    for (const stem of new Set([pinyin, ...(origin === '儿' ? ['r'] : []), ...polyphonic].filter(Boolean).map(plain))) {
+      if (!target.startsWith(stem, offset)) continue;
+      const end = offset + stem.length;
+      const rest = align(index + 1, end);
+      if (rest) return [joined.slice(offset, end), ...rest];
+    }
+    failed.add(key);
+    return null;
+  }
+
+  return align(0, 0);
+}
+
+export function annotatedSyllables(text, convert, reading = '') {
+  const parts = convert(text, { type: 'all' });
+  for (const [index, part] of parts.entries()) {
+    if (part.origin === '得' && complementVerbs.test(parts[index - 1]?.origin ?? '')) part.pinyin = 'de';
+  }
+  if (segmenter) {
+    let offset = 0;
+    for (const { segment } of segmenter.segment(text)) {
+      const known = wordReadings.get(segment);
+      known?.forEach((value, index) => { parts[offset + index].pinyin = value; });
+      offset += Array.from(segment).length;
+    }
+  }
+  if (reading) {
+    const hanzi = parts.filter(part => part.isZh);
+    const preferred = alignReading(hanzi, reading);
+    preferred?.forEach((value, index) => { hanzi[index].pinyin = value; });
+  }
+  return parts;
 }
 
 export function mountPinyin(root, notify) {
@@ -72,9 +97,12 @@ export function mountPinyin(root, notify) {
         converter = globalThis.pinyinPro.pinyin;
       }
       if (enabled) for (const element of root.querySelectorAll(source)) {
-        const { pinyinSource, pinyinCharacter } = element.dataset;
-        element.textContent = pinyinCharacter === undefined ? formatPinyin(pinyinSource, converter)
-          : converter(pinyinSource, { type: 'array' })[Number(pinyinCharacter)] ?? '';
+        const { pinyinSource, pinyinCharacter, pinyinReading } = element.dataset;
+        const sentence = annotatedSyllables(pinyinSource, converter, pinyinReading);
+        const parts = pinyinCharacter === undefined ? sentence : sentence.slice(Number(pinyinCharacter), Number(pinyinCharacter) + 1);
+        element.innerHTML = parts.map(({ origin, isZh, pinyin }) => isZh && pinyin
+          ? `<ruby>${escape(origin)}<rt lang="zh-Latn-pinyin">${escape(pinyin)}</rt></ruby>`
+          : escape(origin)).join('');
         delete element.dataset.pinyinSource;
       }
     } catch {
